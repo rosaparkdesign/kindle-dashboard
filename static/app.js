@@ -65,14 +65,15 @@
       turn(e.clientX < window.innerWidth * 0.3 ? -1 : 1);
     }, false);
   }
-  /* Leave for the Kindle's own library. Only its Pillow service may switch apps, so ask that. */
+  /* Leave for the Kindle's own library. Two ways, because the toolbar is hidden and this must work. */
   window.openBooks = function () {
+    try { window.kindle.appmgr.start('com.lab126.booklet.home'); } catch (e) { /* try the other way */ }
     try {
       window.kindle.messaging.sendMessage('com.lab126.pillow', 'interrogatePillow', {
         pillowId: 'default_status_bar',
         'function': "nativeBridge.setLipcProperty('com.lab126.appmgrd','start','app://com.lab126.booklet.home');"
       });
-    } catch (e) { /* the toolbar's home button does the same */ }
+    } catch (e2) { /* waking the Kindle twice within 20 seconds also opens the library */ }
     return false;
   };
   /* In the Kindle app, new stories arrive while the front page is open. Reload once they are there. */
@@ -88,10 +89,25 @@
     }, 10000);
   };
   /* The front page is one screen, so drop the last headlines if they don't fit. */
+  var dropped = [];
   function fitPicks() {
     var picks = document.getElementById('picks'), scene = document.getElementById('scene'), limit = view.clientHeight;
+    while (dropped.length) { picks.appendChild(dropped.pop()); }
     if (scene.offsetTop > picks.offsetTop) { limit = scene.offsetTop; } /* the picture is below them */
-    while (picks.lastChild && picks.offsetTop + picks.offsetHeight > limit) { picks.removeChild(picks.lastChild); }
+    while (picks.lastChild && picks.offsetTop + picks.offsetHeight > limit) { dropped.push(picks.removeChild(picks.lastChild)); }
+  }
+  /* The page grows when the Kindle's toolbar goes away. */
+  function refit() {
+    var was = starts && starts[page];
+    /* Never reload here: loading can bring the toolbar back, which would resize the page again. */
+    if (document.getElementById('picks')) { fitPicks(); }
+    if (window.fitGame) { window.fitGame(); }
+    if (!document.getElementById('pager') || view.clientHeight === height) { return; }
+    measure();
+    page = 0;
+    while (page + 1 < starts.length && starts[page + 1] <= was) { page++; }
+    document.getElementById('spacer').style.height = height + 'px';
+    show();
   }
   window.onload = function () {
     var spacer;
@@ -109,5 +125,6 @@
       listen();
     } else if (document.getElementById('picks')) { fitPicks(); }
     if (window.startGame) { window.startGame(); }
+    window.onresize = refit;
   };
 }());

@@ -80,9 +80,11 @@
     return false;
   };
   window.practice = function () { begin(false); return false; };
-  window.startGame = function () {
+  window.startGame = function () { begin(true); fitGame(); };
+  /* Shrink the game until it fits; also called when the screen changes height. */
+  window.fitGame = function () {
     var view = el('view'), size = 100;
-    begin(true);
+    view.style.fontSize = '';
     while (size > 60 && view.scrollHeight > view.clientHeight) { size -= 4; view.style.fontSize = size + '%'; }
   };
 }());

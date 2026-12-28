@@ -11,6 +11,7 @@ fi
 # Start afresh, so changes to the app itself are picked up.
 lipc-set-prop com.lab126.appmgrd stop "app://$APP_ID" 2>/dev/null
 pkill -f "mesquite -l $APP_ID" 2>/dev/null
+pkill -f daily-fullscreen 2>/dev/null
 sleep 1
 show
 log "opened"
