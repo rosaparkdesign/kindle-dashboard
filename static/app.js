@@ -30,7 +30,7 @@
     var where = document.getElementById('where'), back = document.getElementById('back');
     view.scrollTop = starts[page];
     mask.style.height = Math.max(0, starts[page] + height - ends[page]) + 'px';
-    where.innerHTML = page + 1 < starts.length ? 'Next &rsaquo;' : '&nbsp;';
+    where.style.visibility = page + 1 < starts.length ? 'visible' : 'hidden';
     back.innerHTML = page > 0 ? '&lsaquo; Back' : back.getAttribute('data-up');
   }
   window.turn = function (by) {

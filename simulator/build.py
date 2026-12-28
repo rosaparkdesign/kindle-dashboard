@@ -1,5 +1,5 @@
-"""Make the clickable simulator, with every style to compare: python3 simulator/build.py OUT ink=DIR pixel=DIR
-Each DIR is the output of build.py --style NAME --out DIR."""
+"""Make the clickable simulator: python3 simulator/build.py OUT ink=DIR
+DIR is the output of build.py --out DIR. To compare designs, add more NAME=DIR pairs."""
 import shutil, sys
 from pathlib import Path
 
@@ -29,7 +29,6 @@ window.addEventListener('message', function (e) {
   if (e.data.text && e.data.text !== window.name) { window.name = String(parseFloat(e.data.text) || 28); location.reload(); }
   if (e.data.go === 'home') { location.href = 'index.html'; }
   if (e.data.go === 'back') { history.back(); }
-  if (e.data.style === 'ink' || e.data.style === 'pixel') { location.href = '../' + e.data.style + '/' + (location.pathname.split('/').pop() || 'index.html'); }
 });
 """)
 shutil.copy(here / "index.html", out)

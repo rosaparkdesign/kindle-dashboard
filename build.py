@@ -9,7 +9,6 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).parent
 CONTENT = "{http://purl.org/rss/1.0/modules/content/}encoded"
-NEAR = {"ink": "Striped", "pixel": "Dotted"}
 CREATOR = "{http://purl.org/dc/elements/1.1/}creator"
 KEEP = {"p": "p", "blockquote": "blockquote", "h1": "h2", "h2": "h2", "h3": "h3", "h4": "h3", "li": "p"}
 SKIP = {"script", "style", "figure", "figcaption", "iframe", "table", "form", "noscript"}
@@ -120,15 +119,13 @@ def row(item, href, note):
     return f'<a class="item" href="{href}"><b>{e(item["title"])}</b><span>{e(note)}</span></a>'
 
 
-def build(config, load, out, now, style):
+def build(config, load, out, now):
     news, reads = collect(config["news"], load), collect(config["reads"], load)
     if not news and not reads:
         raise SystemExit("Every feed failed; leaving the published pages alone.")
     out.mkdir(parents=True, exist_ok=True)
-    for path in [*(ROOT / "static").iterdir(), *(ROOT / "styles" / style).iterdir()]:
-        if path.name != "style.css":
-            shutil.copy(path, out)
-    (out / "style.css").write_text("".join((ROOT / folder / "style.css").read_text() for folder in ("static", f"styles/{style}")))
+    for path in (ROOT / "static").iterdir():
+        shutil.copy(path, out)
 
     def write(name, text):
         (out / name).write_text(text, encoding="utf-8")
@@ -164,7 +161,7 @@ def build(config, load, out, now, style):
         answers.pop()
     write("words.js", f"var ANSWERS='{' '.join(answers)}'.split(' ');var GUESSES='{' '.join(sorted(guesses))}';")
     game = ('<img id="mood" src="think.png" alt=""><table id="grid"></table><p id="say"></p><div id="keys"></div>'
-            f'<p class="key">Black: right place. {NEAR[style]}: wrong place. No box: not in the word.</p>'
+            '<p class="key">Black: right place. Striped: wrong place. No box: not in the word.</p>'
             '<table style="margin-top:.6em;text-align:center"><tr><td><a href="index.html"><u>Home</u></a></td>'
             '<td><a href="#" onclick="return practice()"><u>Practice word</u></a></td></tr></table>')
     write("word.html", page("Five Letters", game, kind="game", scripts='<script src="words.js"></script><script src="game.js"></script>'))
@@ -180,8 +177,7 @@ if __name__ == "__main__":
     args = argparse.ArgumentParser()
     args.add_argument("--out", type=Path, default=ROOT / "public")
     args.add_argument("--timezone", default="America/New_York")
-    args.add_argument("--style", choices=("ink", "pixel"), default="ink")
     args.add_argument("--samples", type=Path, help="folder of saved feeds to use instead of the network")
     args = args.parse_args()
     loader = (lambda f: (args.samples / f"{f['name']}.xml").read_bytes()) if args.samples else fetch
-    build(json.loads((ROOT / "feeds.json").read_text()), loader, args.out, datetime.now(ZoneInfo(args.timezone)), args.style)
+    build(json.loads((ROOT / "feeds.json").read_text()), loader, args.out, datetime.now(ZoneInfo(args.timezone)))

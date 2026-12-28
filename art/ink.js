@@ -1,7 +1,7 @@
-/* Draws the hand-drawn pictures into styles/ink/. Needs Playwright: node art/ink.js */
+/* Draws the hand-drawn pictures into static/. Needs Playwright: node art/ink.js */
 const path = require('path');
 const { chromium } = require('playwright');
-const out = path.join(__dirname, '../styles/ink');
+const out = path.join(__dirname, '../static');
 
 const cup = `<path d="M18 48 Q17 88 34 92 L62 92 Q78 88 78 47 Q48 52 18 48Z"/><path d="M78 56 Q99 52 95 68 Q91 80 75 76"/><path d="M8 97 Q50 103 92 96"/><path d="M36 38 Q28 30 37 23 Q46 15 37 7"/><path d="M57 38 Q49 30 58 22 Q66 14 58 8"/>`;
 
