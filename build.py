@@ -154,7 +154,7 @@ def build(config, load, out, now, style):
             '<a href="word.html">Five Letters</a><span class="books"><i>, </i><a href="#" onclick="return openBooks()">My books</a></span></div>')
     # app.js drops the last of these when the screen has no room for them.
     picks = [(i, "n0.html") for i in news[:1]] + [(i, "r0.html") for i in reads[:1]] + [(i, "n1.html") for i in news[1:2]]
-    home += '<div id="picks">' + "".join(row({**i, "title": shorten(i["title"], 84)}, href, i["source"]) for i, href in picks) + "</div>"
+    home += '<div id="picks">' + "".join(row({**i, "title": shorten(i["title"], 90)}, href, i["source"]) for i, href in picks) + "</div>"
     write("index.html", page(config["title"], home, kind="home", scripts=f'<script>watchStamp("{stamp}")</script>'))
     write("stamp.js", f'if(window.gotStamp){{gotStamp("{stamp}")}}')
 
