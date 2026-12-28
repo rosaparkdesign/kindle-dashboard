@@ -20,11 +20,11 @@ td{vertical-align:top;padding:0}
 #count{float:left}
 #down{display:block;visibility:hidden;margin:0 260px 0 28px;height:56px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#444}
 #down i{float:left;width:44px;height:44px;margin:7px 8px 0 0;background:url(down.png) no-repeat}
-#bar{background:#fff;border-top:3px solid #000}
+#bar{background:#fff}
 #bar table{table-layout:fixed}
 #bar td{padding:8px 5px}
-#bar a{display:block;height:60px;line-height:58px;font-size:1.1em;text-align:center;white-space:nowrap;overflow:hidden}
-#bar .on{color:#fff;background:url(tab.png) no-repeat;-webkit-background-size:100% 100%;background-size:100% 100%}
+#bar a{display:block;height:60px;line-height:58px;font-size:1.1em;text-align:center;white-space:nowrap;overflow:hidden;color:#777}
+#bar .on{color:#000;font-weight:bold}
 #bar .books{display:none}
 .offline #bar .books{display:table-cell}
 .js body{overflow:hidden}
