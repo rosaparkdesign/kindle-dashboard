@@ -17,9 +17,12 @@ online() { [ "$(lipc-get-prop com.lab126.wifid cmState 2>/dev/null)" = "CONNECTE
 
 # Put the saved pages where the app reads them, and tell the Kindle about the app.
 install_app() {
-	[ -s "$HOME_DIR/site/index.html" ] || return 1
 	mkdir -p "$TARGET"
-	cp "$HOME_DIR"/site/* "$HOME_DIR/config.xml" "$TARGET/" 2>> "$LOG" || return 1
+	if ! cmp -s "$HOME_DIR/site/stamp.js" "$TARGET/stamp.js"; then
+		cp "$HOME_DIR"/site/* "$TARGET/" 2>/dev/null || log "saved pages could not all be copied"
+	fi
+	[ -s "$TARGET/index.html" ] || return 1
+	cp "$HOME_DIR/config.xml" "$TARGET/" 2>> "$LOG"
 	sqlite3 "$DB" 2>> "$LOG" <<EOF
 INSERT OR IGNORE INTO interfaces(interface) VALUES('application');
 INSERT OR IGNORE INTO handlerIds(handlerId) VALUES('$APP_ID');
@@ -34,6 +37,8 @@ update() {
 	last=$(cat /var/tmp/daily.updated 2>/dev/null)
 	now=$(date +%s)
 	[ "$1" != "now" ] && [ $((now - ${last:-0})) -ge 0 ] && [ $((now - ${last:-0})) -lt $FRESH_FOR ] && return 0
+	# One update at a time; a lock older than five minutes was left behind.
+	[ -d /tmp/daily.lock ] && [ $((now - $(date -r /tmp/daily.lock +%s))) -gt 300 ] && rmdir /tmp/daily.lock
 	mkdir /tmp/daily.lock 2>/dev/null || return 0
 	waited=0
 	while ! online && [ $waited -lt $WIFI_WAIT ]; do sleep 2; waited=$((waited + 2)); done
@@ -46,8 +51,12 @@ update() {
 		if curl -fsSL -m 30 -o /tmp/daily.tar.gz "$URL" 2>> "$LOG" &&
 			tar -xzf /tmp/daily.tar.gz -C "$new" 2>> "$LOG" &&
 			[ -s "$new/index.html" ] && [ -s "$new/word.html" ] && [ -s "$new/stamp.js" ] && [ -d "$HOME_DIR" ]; then
-			rm -rf "$HOME_DIR/site"
-			cp -r "$new" "$HOME_DIR/site"
+			# Copy beside the old pages and swap, so they are never missing for more than a moment.
+			rm -rf /mnt/us/daily/site.new /mnt/us/daily/site.old
+			cp -r "$new" "$HOME_DIR/site.new"
+			mv "$HOME_DIR/site" "$HOME_DIR/site.old" 2>/dev/null
+			mv "$HOME_DIR/site.new" "$HOME_DIR/site"
+			rm -rf /mnt/us/daily/site.old
 			mkdir -p "$TARGET"
 			mv "$new/stamp.js" /tmp/daily.stamp
 			cp "$new"/* "$TARGET/" && cp /tmp/daily.stamp "$TARGET/stamp.js" # last, so the rest is ready
@@ -59,4 +68,38 @@ update() {
 		rm -rf "$new" /tmp/daily.tar.gz /tmp/daily.stamp
 	fi
 	rmdir /tmp/daily.lock
+}
+
+# Make the page open at start-up and on waking, unless daily/DISABLED exists. Safe to run every time.
+# This is the only thing that touches the system partition: it adds or removes one file.
+CONF=/etc/upstart/daily-page.conf
+set_startup() {
+	if [ -e "$HOME_DIR/DISABLED" ]; then
+		[ -f "$CONF" ] || return 0
+		initctl stop daily-page > /dev/null 2>&1
+		mount -o remount,rw / && rm -f /etc/upstart/daily-page.conf
+		sync
+		mount -o remount,ro /
+		[ -f "$CONF" ] && { log "startup: could not turn off"; return 1; }
+		log "startup: off"
+		return 0
+	fi
+	if ! cmp -s "$HOME_DIR/daily-page.conf" "$CONF"; then
+		mount -o remount,rw / && cp "$HOME_DIR/daily-page.conf" "$CONF.new" &&
+			cmp -s "$HOME_DIR/daily-page.conf" "$CONF.new" && chmod 644 "$CONF.new" && mv "$CONF.new" "$CONF"
+		rm -f /etc/upstart/daily-page.conf.new
+		sync
+		mount -o remount,ro /
+		cmp -s "$HOME_DIR/daily-page.conf" "$CONF" || { log "startup: could not turn on"; return 1; }
+		log "startup: on"
+		initctl reload-configuration > /dev/null 2>&1
+	fi
+	# Start it now, and again if its scripts have changed since it started.
+	if initctl status daily-page 2>/dev/null | grep -q running &&
+		cmp -s "$HOME_DIR/watch.sh" /var/tmp/daily-watch.sh && cmp -s "$HOME_DIR/lib.sh" /var/tmp/daily-lib.sh; then
+		return 0
+	fi
+	initctl stop daily-page > /dev/null 2>&1
+	initctl start daily-page > /dev/null 2>&1
+	log "startup: $(initctl status daily-page 2>&1)"
 }

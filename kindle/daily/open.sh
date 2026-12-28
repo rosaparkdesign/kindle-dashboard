@@ -2,7 +2,6 @@
 # Opens The Daily Page at once with the saved stories, then looks for new ones.
 . /mnt/us/daily/lib.sh
 [ -f /mnt/us/daily/log.txt ] && [ "$(wc -c < /mnt/us/daily/log.txt)" -gt 50000 ] && : > /mnt/us/daily/log.txt
-rmdir /tmp/daily.lock 2>/dev/null
 [ -s "$HOME_DIR/site/index.html" ] || update now
 if ! install_app; then
 	log "could not open: no pages, or they could not be copied"
@@ -16,3 +15,4 @@ sleep 1
 show
 log "opened"
 update now > /dev/null 2>&1 &
+set_startup || echo "It could not be set to open at startup."

@@ -3,7 +3,6 @@
 # Started by daily-page.conf from a copy in /var/tmp, so the USB drive can still be unmounted.
 . /var/tmp/daily-lib.sh
 log "watching (pid $$)"
-rmdir /tmp/daily.lock 2>/dev/null
 install_app || log "no saved pages yet"
 
 # The library opens itself a little after start-up, so keep at it until the page has stayed in front.
@@ -24,6 +23,8 @@ update &
 lipc-wait-event -m com.lab126.powerd outOfScreenSaver | while read -r event; do
 	[ -e "$HOME_DIR/DISABLED" ] && continue
 	sleep 1
-	[ "$(active_app)" = "$LIBRARY" ] && show
+	front=$(active_app)
+	log "woke up, showing $front"
+	[ "$front" = "$LIBRARY" ] && show
 	update &
 done
