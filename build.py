@@ -1,0 +1,170 @@
+"""Build the Kindle dashboard as plain static pages. Standard library only."""
+import argparse, html, json, math, shutil, sys, urllib.request
+import xml.etree.ElementTree as ET
+from datetime import datetime
+from email.utils import parsedate_to_datetime
+from html.parser import HTMLParser
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+ROOT = Path(__file__).parent
+CONTENT = "{http://purl.org/rss/1.0/modules/content/}encoded"
+CREATOR = "{http://purl.org/dc/elements/1.1/}creator"
+KEEP = {"p": "p", "blockquote": "blockquote", "h1": "h2", "h2": "h2", "h3": "h3", "h4": "h3", "li": "p"}
+SKIP = {"script", "style", "figure", "figcaption", "iframe", "table", "form", "noscript"}
+
+
+class Blocks(HTMLParser):
+    """Reduce feed HTML to (tag, text) blocks, so no feed markup reaches the page."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.blocks, self.tag, self.text, self.skip = [], "p", "", 0
+
+    def flush(self):
+        text = " ".join(self.text.split())
+        if text:
+            self.blocks.append((self.tag, text))
+        self.text, self.tag = "", "p"
+
+    def handle_starttag(self, tag, attrs):
+        if tag in SKIP:
+            self.skip += 1
+        elif tag in KEEP:
+            in_quote = self.tag == "blockquote" and tag == "p"
+            self.flush()
+            self.tag = "blockquote" if in_quote else KEEP[tag]
+        elif tag == "br":
+            self.text += " "
+
+    def handle_endtag(self, tag):
+        if tag in SKIP:
+            self.skip = max(0, self.skip - 1)
+        elif tag in KEEP:
+            self.flush()
+
+    def handle_data(self, data):
+        if not self.skip:
+            self.text += data
+
+
+def blocks(markup):
+    parser = Blocks()
+    parser.feed(markup or "")
+    parser.close()
+    parser.flush()
+    return parser.blocks
+
+
+def shorten(text, limit):
+    return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0].rstrip(",.;:") + "…"
+
+
+def parse(xml, feed):
+    items = []
+    for node in ET.fromstring(xml).iter("item"):
+        summary = blocks(node.findtext("description"))
+        try:
+            when = parsedate_to_datetime(node.findtext("pubDate") or "")
+        except (TypeError, ValueError):
+            when = None
+        items.append({
+            "title": " ".join(html.unescape(node.findtext("title") or "").split()),
+            "link": (node.findtext("link") or "").strip(),
+            "author": (node.findtext(CREATOR) or "").strip(),
+            "when": when, "source": feed["name"], "credit": feed.get("credit", ""),
+            "summary": shorten(" ".join(t for _, t in summary), 220),
+            "body": blocks(node.findtext(CONTENT)) if feed.get("full_text") else summary,
+        })
+    return [i for i in items if i["title"]][:feed["count"]]
+
+
+def fetch(feed):
+    request = urllib.request.Request(feed["url"], headers={"User-Agent": "kindle-dashboard/1.0"})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return response.read()
+
+
+def collect(feeds, load):
+    found = []
+    for feed in feeds:
+        try:
+            items = parse(load(feed), feed)
+            print(f"{feed['name']}: {len(items)} items")
+            found.append(items)
+        except Exception as error:  # one broken source must not take the others down
+            print(f"{feed['name']}: skipped ({error})", file=sys.stderr)
+    # Take turns between sources, so the first screen is a mix.
+    return [items[n] for n in range(max(map(len, found), default=0)) for items in found if n < len(items)]
+
+
+def e(text):
+    return html.escape(text, quote=True)
+
+
+def page(title, body, up=None, scripts="", bar=""):
+    if up:
+        bar = (f'<div id="bar"><table><tr><td><a id="back" data-up="{e(up[1])}" href="{up[0]}" onclick="return turn(-1)">{e(up[1])}</a></td>'
+               '<td><a href="index.html">Home</a></td>'
+               '<td><a id="where" href="#" onclick="return turn(1)">Next &rsaquo;</a></td></tr></table></div>')
+    return ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            f'<title>{e(title)}</title><link rel="stylesheet" href="style.css"></head><body>'
+            f'<div id="view">{body}</div>{bar}<script src="app.js"></script>{scripts}</body></html>')
+
+
+def row(item, href, note):
+    return f'<a class="item" href="{href}"><b>{e(item["title"])}</b><span>{e(note)}</span></a>'
+
+
+def build(config, load, out, now):
+    news, reads = collect(config["news"], load), collect(config["reads"], load)
+    if not news and not reads:
+        raise SystemExit("Every feed failed; leaving the published pages alone.")
+    out.mkdir(parents=True, exist_ok=True)
+    for path in (ROOT / "static").iterdir():
+        shutil.copy(path, out)
+
+    def write(name, text):
+        (out / name).write_text(text, encoding="utf-8")
+
+    for prefix, items, up in (("n", news, ("news.html", "News")), ("r", reads, ("reads.html", "Reads"))):
+        for number, item in enumerate(items):
+            byline = " · ".join(x for x in (item["source"], item["author"], item["when"] and f'{item["when"]:%-d %B}') if x)
+            body = "".join(f"<{tag}>{e(text)}</{tag}>" for tag, text in item["body"])
+            link = item["link"] if item["link"].startswith(("https://", "http://")) else ""
+            more = f'<p><a href="{e(link)}"><u>Open the original page</u></a></p>' if link else ""
+            credit = f'<p>{e(item["credit"])}</p>' if item["credit"] else ""
+            write(f"{prefix}{number}.html", page(item["title"], f'<h1>{e(item["title"])}</h1><p class="date">{e(byline)}</p><br>{body}{credit}{more}', up))
+
+    write("news.html", page("News", "<h1>News</h1>" + "".join(row(i, f"n{n}.html", i["source"]) for n, i in enumerate(news)), ("index.html", "Home")))
+    write("reads.html", page("Reads", "<h1>Reads</h1>" + "".join(row(i, f"r{n}.html", i["source"]) for n, i in enumerate(reads)), ("index.html", "Home")))
+
+    home = f'<h1>{e(config["title"])}</h1><p class="date">{now:%A, %-d %B} · updated {now:%H:%M}</p>'
+    home += "".join(row(i, f"n{n}.html", i["source"]) for n, i in enumerate(news[:3]))
+    if reads:
+        home += "<h2>Something to read</h2>" + row(reads[0], "r0.html", reads[0]["source"])
+    home_bar = ('<div id="bar"><table><tr><td><a href="news.html">News</a></td><td><a href="reads.html">Reads</a></td>'
+                '<td><a href="word.html">Five Letters</a></td></tr></table></div>')
+    write("index.html", page(config["title"], home, bar=home_bar))
+
+    guesses = set((ROOT / "guesses.txt").read_text().split())
+    answers = sorted(set(w for w in (ROOT / "answers.txt").read_text().split() if len(w) == 5) & guesses)
+    while math.gcd(7, len(answers)) != 1:
+        answers.pop()
+    write("words.js", f"var ANSWERS='{' '.join(answers)}'.split(' ');var GUESSES='{' '.join(sorted(guesses))}';")
+    game = ('<table id="grid"></table><p id="say"></p><div id="keys"></div>'
+            '<p class="key">Black: right place. Grey: wrong place. No box: not in the word.</p>'
+            '<table style="margin-top:.6em;text-align:center"><tr><td><a href="index.html"><u>Home</u></a></td>'
+            '<td><a href="#" onclick="return practice()"><u>Practice word</u></a></td></tr></table>')
+    write("word.html", page("Five Letters", game, scripts='<script src="words.js"></script><script src="game.js"></script>'))
+
+
+if __name__ == "__main__":
+    args = argparse.ArgumentParser()
+    args.add_argument("--out", type=Path, default=ROOT / "public")
+    args.add_argument("--timezone", default="America/New_York")
+    args.add_argument("--samples", type=Path, help="folder of saved feeds to use instead of the network")
+    args = args.parse_args()
+    loader = (lambda f: (args.samples / f"{f['name']}.xml").read_bytes()) if args.samples else fetch
+    build(json.loads((ROOT / "feeds.json").read_text()), loader, args.out, datetime.now(ZoneInfo(args.timezone)))

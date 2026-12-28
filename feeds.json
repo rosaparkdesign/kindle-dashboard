@@ -1,0 +1,25 @@
+{
+  "title": "The Daily Page",
+  "news": [
+    {
+      "name": "BBC World",
+      "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+      "count": 12
+    }
+  ],
+  "reads": [
+    {
+      "name": "The Marginalian",
+      "url": "https://www.themarginalian.org/feed/",
+      "count": 5,
+      "full_text": false
+    },
+    {
+      "name": "Global Voices",
+      "url": "https://globalvoices.org/feed/",
+      "count": 5,
+      "full_text": true,
+      "credit": "Global Voices, CC BY"
+    }
+  ]
+}
