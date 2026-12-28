@@ -39,7 +39,7 @@
       html += '<table><tr>';
       for (c = 0; c < ROWS[r].length; c++) {
         word = ROWS[r].charAt(c);
-        html += '<td' + (word === '<' || word === '>' ? ' style="width:15%"' : '') + '><a href="#" class="' + (best[word] || '') +
+        html += '<td' + (word === '<' || word === '>' ? ' class="wide"' : '') + '><a href="#" class="' + (best[word] || '') +
           '" onclick="return press(\'' + word + '\')">' + (word === '<' ? 'Del' : word === '>' ? 'Enter' : word) + '</a></td>';
       }
       html += '</tr></table>';

@@ -38,3 +38,5 @@ blockquote{margin:0 0 .85em;padding-left:1em;border-left:3px solid #000}
 .site{display:none}
 .offline .outside{display:none}
 .offline .site{display:block}
+#keys .wide{width:15%}
+#keys .wide a{font-size:.75em;line-height:2.8em}
