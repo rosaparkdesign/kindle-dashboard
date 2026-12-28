@@ -80,5 +80,9 @@
     return false;
   };
   window.practice = function () { begin(false); return false; };
-  window.startGame = function () { begin(true); };
+  window.startGame = function () {
+    var view = el('view'), size = 100;
+    begin(true);
+    while (size > 60 && view.scrollHeight > view.clientHeight) { size -= 4; view.style.fontSize = size + '%'; }
+  };
 }());

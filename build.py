@@ -102,21 +102,26 @@ def e(text):
     return html.escape(text, quote=True)
 
 
-def page(title, body, up=None, scripts="", kind=""):
-    bar = ""
-    if up:
-        bar = (f'<div id="bar"><table><tr><td><a id="back" data-up="{e(up[1])}" href="{up[0]}" onclick="return turn(-1)">{e(up[1])}</a></td>'
-               '<td><a href="index.html">Home</a></td>'
-               '<td><a id="where" href="#" onclick="return turn(1)">Next &rsaquo;</a></td></tr></table></div>')
-    kind = f' class="{"paged" if bar else kind}"'
+TABS = (("news", "news.html", "News"), ("reads", "reads.html", "Articles"), ("word", "word.html", "Game"))
+
+
+def page(title, body, tab="", top="", up="", scripts="", kind=""):
+    """Every page has the same strip on top, and the same tabs below; up is where the current tab leads."""
+    top = top or ('<div id="pager"><a id="prev" href="#" onclick="return turn(-1)"></a><span id="count"></span>'
+                  '<a id="next" href="#" onclick="return turn(1)"></a></div>')
+    nav = "".join(f'<td><a class="{name}{" on" if name == tab else ""}" href="{up if up and name == tab else href}"><i></i>{label}</a></td>'
+                  for name, href, label in TABS)
+    nav += '<td class="shelf"><a class="books" href="#" onclick="return openBooks()"><i></i>Books</a></td>'
     return ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            f'<title>{e(title)}</title><link rel="stylesheet" href="style.css"><script src="head.js"></script></head><body{kind}>'
-            f'<div id="view">{body}</div><div id="mask"></div>{bar}<script src="app.js"></script>{scripts}</body></html>')
+            f'<title>{e(title)}</title><link rel="stylesheet" href="style.css"><script src="head.js"></script></head><body class="{kind}">'
+            f'<div id="top"><a id="logo" href="index.html">The Daily Page</a>{top}</div>'
+            f'<div id="view">{body}</div><div id="mask"></div><div id="bar"><table><tr>{nav}</tr></table></div>'
+            f'<script src="app.js"></script>{scripts}</body></html>')
 
 
 def row(item, href, note):
-    return f'<a class="item" href="{href}"><b>{e(item["title"])}</b><span>{e(note)}</span></a>'
+    return f'<a class="item" id="{href[:-5]}" href="{href}"><b>{e(item["title"])}</b><span>{e(note)}</span></a>'
 
 
 def build(config, load, out, now):
@@ -130,7 +135,7 @@ def build(config, load, out, now):
     def write(name, text):
         (out / name).write_text(text, encoding="utf-8")
 
-    for prefix, items, up in (("n", news, ("news.html", "News")), ("r", reads, ("reads.html", "Reads"))):
+    for prefix, items, tab in (("n", news, "news"), ("r", reads, "reads")):
         for number, item in enumerate(items):
             byline = " · ".join(x for x in (item["source"], item["author"], item["when"] and f'{item["when"]:%-d %B}') if x)
             body = "".join(f"<{tag}>{e(text)}</{tag}>" for tag, text in item["body"])
@@ -139,20 +144,19 @@ def build(config, load, out, now):
             excerpt = "" if item["full_text"] else "This is only the opening. "
             more = f'<p class="site">{excerpt}The original is at {e(host)}.</p><p class="outside">{excerpt}<a href="{e(link)}"><u>Open the original page</u></a></p>' if link else ""
             credit = f'<p>{e(item["credit"])}</p>' if item["credit"] else ""
-            write(f"{prefix}{number}.html", page(item["title"], f'<h1>{e(item["title"])}</h1><p class="date">{e(byline)}</p>{body}{credit}{more}<img class="end" src="end.png" alt="">', up))
+            write(f"{prefix}{number}.html", page(item["title"], f'<h1>{e(item["title"])}</h1><p class="date">{e(byline)}</p>{body}{credit}{more}<img class="end" src="end.png" alt="">',
+                                               tab=tab, up=f"{tab}.html#{prefix}{number}"))
 
-    write("news.html", page("News", '<div class="head"><img src="news.png" alt=""><h1>News</h1></div>' + "".join(row(i, f"n{n}.html", i["source"]) for n, i in enumerate(news)), ("index.html", "")))
-    write("reads.html", page("Reads", '<div class="head"><img src="reads.png" alt=""><h1>Reads</h1></div>' + "".join(row(i, f"r{n}.html", i["source"]) for n, i in enumerate(reads)), ("index.html", "")))
+    write("news.html", page("News", '<div class="head"><img src="news.png" alt=""><h1>News</h1></div>' + "".join(row(i, f"n{n}.html", i["source"]) for n, i in enumerate(news)), tab="news"))
+    write("reads.html", page("Articles", '<div class="head"><img src="reads.png" alt=""><h1>Articles</h1></div>' + "".join(row(i, f"r{n}.html", i["source"]) for n, i in enumerate(reads)), tab="reads"))
 
     stamp = f"{now:%Y%m%d%H%M%S}"
-    scene = '<img id="scene" src="scene.png" alt="">'
-    home = (f'<div id="top"><p class="date">{now:%A, %-d %B}</p><h1>{e(config["title"])}</h1></div>{scene}'
-            '<div id="menu"><a href="news.html">News</a><i>, </i><a href="reads.html">Reads</a><i>, </i><br>'
-            '<a href="word.html">Five Letters</a><span class="books"><i>, </i><a href="#" onclick="return openBooks()">My books</a></span></div>')
     # app.js drops the last of these when the screen has no room for them.
-    picks = [(i, "n0.html") for i in news[:1]] + [(i, "r0.html") for i in reads[:1]] + [(i, "n1.html") for i in news[1:2]]
-    home += '<div id="picks">' + "".join(row({**i, "title": shorten(i["title"], 90)}, href, i["source"]) for i, href in picks) + "</div>"
-    write("index.html", page(config["title"], home, kind="home", scripts=f'<script>watchStamp("{stamp}")</script>'))
+    picks = [(i, "n0.html") for i in news[:1]] + [(i, "r0.html") for i in reads[:1]] + [(i, f"n{n}.html") for n, i in enumerate(news[:4]) if n]
+    home = ('<div id="picks">' + "".join(row({**i, "title": shorten(i["title"], 90)}, href, i["source"]) for i, href in picks)
+            + '</div><img id="scene" src="scene.png" alt="">')
+    write("index.html", page(config["title"], home, top=f'<span id="date">{now:%A, %-d %B}</span>', kind="home",
+                             scripts=f'<script>watchStamp("{stamp}")</script>'))
     write("stamp.js", f'if(window.gotStamp){{gotStamp("{stamp}")}}')
 
     guesses = set((ROOT / "guesses.txt").read_text().split())
@@ -161,10 +165,9 @@ def build(config, load, out, now):
         answers.pop()
     write("words.js", f"var ANSWERS='{' '.join(answers)}'.split(' ');var GUESSES='{' '.join(sorted(guesses))}';")
     game = ('<img id="mood" src="think.png" alt=""><table id="grid"></table><p id="say"></p><div id="keys"></div>'
-            '<p class="key">Black: right place. Striped: wrong place. No box: not in the word.</p>'
-            '<table style="margin-top:.6em;text-align:center"><tr><td><a href="index.html"><u>Home</u></a></td>'
-            '<td><a href="#" onclick="return practice()"><u>Practice word</u></a></td></tr></table>')
-    write("word.html", page("Five Letters", game, kind="game", scripts='<script src="words.js"></script><script src="game.js"></script>'))
+            '<p class="key">Black: right place. Striped: wrong place. No box: not in the word.</p>')
+    write("word.html", page("Five Letters", game, tab="word", kind="game",
+                            top='<a id="practice" href="#" onclick="return practice()">Practice word</a>', scripts='<script src="words.js"></script><script src="game.js"></script>'))
 
     # The Kindle app downloads this one file, so it can show everything offline.
     files = sorted(p for p in out.iterdir() if p.suffix in (".html", ".css", ".js", ".png", ".ttf"))

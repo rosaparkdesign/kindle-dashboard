@@ -21,14 +21,11 @@ for name, site in (pair.split("=") for pair in sys.argv[2:]):
     assert changed.count("window.name") == 1 and "? 'js offline'" in changed and "location.protocol" not in changed
     head.write_text(changed + """
 window.kindle = { messaging: { sendMessage: function () {
-  document.body.className = '';
-  document.getElementById('view').innerHTML = '<h1>My books</h1><p>Your Kindle library opens here.</p>';
+  document.getElementById('view').innerHTML = '<h1>Books</h1><p>Your Kindle library opens here.</p>';
 } } };
 window.addEventListener('message', function (e) {
   if (e.source !== window.parent) { return; }
   if (e.data.text && e.data.text !== window.name) { window.name = String(parseFloat(e.data.text) || 28); location.reload(); }
-  if (e.data.go === 'home') { location.href = 'index.html'; }
-  if (e.data.go === 'back') { history.back(); }
 });
 """)
 shutil.copy(here / "index.html", out)

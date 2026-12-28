@@ -79,6 +79,9 @@ const pics = {
   tile: [60, 60, `<path d="M5 7 Q30 3 55 6 Q57 30 54 55 Q30 57 6 54 Q3 30 5 7Z"/>`],
   near: [60, 60, `<path d="M5 7 Q30 3 55 6 Q57 30 54 55 Q30 57 6 54 Q3 30 5 7Z"/><g stroke-width="1.6" stroke="#999"><path d="M6 20 L20 6 M6 34 L34 6 M6 48 L48 6 M13 54 L54 13 M27 54 L54 27 M41 54 L54 41"/></g>`],
   hit: [60, 60, `<path fill="#000" d="M5 7 Q30 3 55 6 Q57 30 54 55 Q30 57 6 54 Q3 30 5 7Z"/>`],
+  tab: [180, 70, `<path fill="#000" d="M10 8 Q90 3 171 7 Q176 36 170 62 Q90 67 9 63 Q4 34 10 8Z"/>`],
+  prev: [44, 44, `<path d="M28 8 Q18 16 13 22 Q20 30 29 36"/>`],
+  next: [44, 44, `<path d="M16 8 Q26 16 31 22 Q24 30 15 36"/>`],
   // Wordmark, one pen line per letter group.
   logo: [330, 84, `<path d="M36 34 Q14 28 12 46 Q14 62 28 56 Q38 48 38 10 Q36 44 44 56 Q50 60 56 52"/>
   <path d="M84 36 Q62 30 60 46 Q62 60 74 56 Q84 50 85 36 Q83 54 91 57 Q98 57 102 48 L105 36 Q102 54 109 57 Q118 56 124 34 Q130 6 122 8 Q114 14 118 46 Q121 60 132 54 L139 36 Q138 54 148 54 Q157 50 160 36 Q160 66 149 76 Q138 80 140 70 Q148 58 170 52"/>${dot(106, 22, 2.8)}
@@ -87,16 +90,28 @@ const pics = {
   <path d="M291 37 Q272 30 269 45 Q271 58 282 55 Q291 50 292 37 Q293 66 283 76 Q271 80 272 69 Q280 58 298 50 Q318 42 312 34 Q300 32 299 46 Q302 62 322 52"/>`],
 };
 
+// Nav icons, in black and in white for the tab you are on.
+const icons = {
+  news: `<path d="M5 7 L30 6 L30 34 L6 34Z"/><path d="M30 14 L36 14 L36 31 Q34 35 30 34"/><path d="M11 13 L24 13 M11 20 L16 20 L16 27 L11 27Z M21 20 L25 20 M21 27 L25 27"/>`,
+  reads: `<path d="M20 11 Q12 5 3 8 L3 32 Q12 29 20 35 Q28 29 37 32 L37 8 Q28 5 20 11 L20 34"/><path d="M8 15 L14 16 M8 22 L14 23 M26 16 L32 15 M26 23 L32 22"/>`,
+  word: `<path d="M6 6 L34 5 L35 34 L6 35Z"/><path d="M14 28 L20 12 L26 28 M16 23 L24 23"/>`,
+  books: `<path d="M5 35 L5 9 L13 9 L13 35Z M13 35 L13 5 L21 5 L21 35Z"/><path d="M23 11 L30 8 L37 33 L30 35Z M5 28 L13 28 M13 12 L21 12"/>`,
+};
+for (const [name, art] of Object.entries(icons)) {
+  pics['nav-' + name] = [40, 40, art];
+  pics['nav-' + name + '-on'] = [40, 40, `<g stroke="#fff">${art}</g>`];
+}
+
 (async () => {
   const browser = await chromium.launch();
   const tab = await browser.newPage();
   for (const [name, [w, h, art]] of Object.entries(pics)) {
     await tab.setViewportSize({ width: w, height: h });
     const thick = name === 'scene' ? 2.7 : name === 'logo' ? 3.4 : 2.8;
-    await tab.setContent(`<body style="margin:0"><svg width="${w}" height="${h}" fill="none" stroke="#000" stroke-width="${thick}" stroke-linecap="round" stroke-linejoin="round" style="display:block">
-      <filter id="w" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="${name === 'logo' ? 2.5 : 4.5}" xChannelSelector="R" yChannelSelector="G"/></filter>
+    await tab.setContent(`<body style="margin:0;background:${name.startsWith('nav') ? 'none' : '#fff'}"><svg width="${w}" height="${h}" fill="none" stroke="#000" stroke-width="${thick}" stroke-linecap="round" stroke-linejoin="round" style="display:block">
+      <filter id="w" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="${name === 'logo' ? 2.5 : name.startsWith('nav') ? 2 : 4.5}" xChannelSelector="R" yChannelSelector="G"/></filter>
       <g filter="url(#w)">${art}</g></svg>`);
-    await tab.screenshot({ path: path.join(out, name + '.png') });
+    await tab.screenshot({ path: path.join(out, name + '.png'), omitBackground: name.startsWith('nav') });
   }
   await browser.close();
 })();

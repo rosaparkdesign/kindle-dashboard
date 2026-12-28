@@ -1,7 +1,7 @@
 /* ES5 only. Turns a long page into tap-to-turn screens, which suits e-ink better than scrolling.
    head.js has already set the text size and layout, so nothing moves after the first paint. */
 (function () {
-  var page = 0, view, mask, starts, ends, height;
+  var page = 0, swiped = 0, view, mask, starts, ends, height;
 
   /* Work out where each screen starts, so no headline or line of text is cut in half. */
   function measure() {
@@ -27,18 +27,44 @@
     ends.push(start + height);
   }
   function show() {
-    var where = document.getElementById('where'), back = document.getElementById('back');
     view.scrollTop = starts[page];
     mask.style.height = Math.max(0, starts[page] + height - ends[page]) + 'px';
-    where.style.visibility = page + 1 < starts.length ? 'visible' : 'hidden';
-    back.innerHTML = page > 0 ? '&lsaquo; Back' : back.getAttribute('data-up');
+    document.getElementById('pager').style.visibility = starts.length > 1 ? 'visible' : 'hidden';
+    document.getElementById('count').innerHTML = (page + 1) + ' of ' + starts.length;
+    document.getElementById('prev').className = page > 0 ? '' : 'off';
+    document.getElementById('next').className = page + 1 < starts.length ? '' : 'off';
   }
   window.turn = function (by) {
-    if (by < 0 && page === 0) { return true; } /* follow the link up */
-    page = Math.max(0, Math.min(starts.length - 1, page + by));
-    show();
+    var to = Math.max(0, Math.min(starts.length - 1, page + by));
+    if (to !== page) { page = to; show(); }
     return false;
   };
+  /* Coming back from an article, open the list where that article is. */
+  function findPage() {
+    var item = location.hash && document.getElementById(location.hash.slice(1));
+    if (!item) { return; }
+    while (page + 1 < starts.length && starts[page + 1] <= item.offsetTop) { page++; }
+  }
+  /* As in a Kindle book: swipe to turn, or tap the text. A tap near the left edge goes back. */
+  function listen() {
+    var x, y;
+    function down(e) { x = e.clientX; y = e.clientY; }
+    function up(e) {
+      var dx = e.clientX - x, dy = e.clientY - y;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) { swiped = new Date().getTime(); turn(dx < 0 ? 1 : -1); }
+    }
+    view.addEventListener('touchstart', function (e) { down(e.touches[0]); }, false);
+    view.addEventListener('touchend', function (e) { up(e.changedTouches[0]); }, false);
+    view.addEventListener('mousedown', down, false);
+    view.addEventListener('mouseup', function (e) { if (new Date().getTime() - swiped > 600) { up(e); } }, false);
+    view.addEventListener('dragstart', function (e) { e.preventDefault(); }, false);
+    view.addEventListener('click', function (e) {
+      var node = e.target;
+      if (new Date().getTime() - swiped < 600) { e.preventDefault(); return; }
+      while (node && node !== view) { if (node.nodeName === 'A') { return; } node = node.parentNode; }
+      turn(e.clientX < window.innerWidth * 0.3 ? -1 : 1);
+    }, false);
+  }
   /* Leave for the Kindle's own library. Only its Pillow service may switch apps, so ask that. */
   window.openBooks = function () {
     try {
@@ -63,7 +89,7 @@
   };
   /* The front page is one screen, so drop the last headlines if they don't fit. */
   function fitPicks() {
-    var picks = document.getElementById('picks'), scene = document.getElementById('scene'), limit = window.innerHeight;
+    var picks = document.getElementById('picks'), scene = document.getElementById('scene'), limit = view.clientHeight;
     if (scene.offsetTop > picks.offsetTop) { limit = scene.offsetTop; } /* the picture is below them */
     while (picks.lastChild && picks.offsetTop + picks.offsetHeight > limit) { picks.removeChild(picks.lastChild); }
   }
@@ -71,14 +97,16 @@
     var spacer;
     view = document.getElementById('view');
     mask = document.getElementById('mask');
-    if (document.getElementById('where')) {
+    if (document.getElementById('pager')) {
       measure();
       /* Room below the text, so the last screen can start exactly where it should. */
       spacer = document.createElement('div');
       spacer.id = 'spacer';
       spacer.style.height = height + 'px';
       view.appendChild(spacer);
+      findPage();
       show();
+      listen();
     } else if (document.getElementById('picks')) { fitPicks(); }
     if (window.startGame) { window.startGame(); }
   };
