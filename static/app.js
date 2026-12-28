@@ -1,13 +1,15 @@
-/* ES5 only. Turns a long page into tap-to-turn screens, which suits e-ink better than scrolling.
-   head.js has already set the text size and layout, so nothing moves after the first paint. */
+/* ES5 only. One page holds everything: the news list, each story, and the game; one "doc" shows at a time.
+   Long docs turn like book pages, which suits e-ink better than scrolling. */
 (function () {
-  var page = 0, swiped = 0, view, mask, starts, ends, height;
+  var ROWS = 10;
+  var doc, page = 0, pages = {}, article = 'r0', swiped = 0, view, spacer, starts, ends, height;
+  function el(id) { return document.getElementById(id); }
 
   /* Work out where each screen starts, so no headline or line of text is cut in half. */
   function measure() {
     var line = window.LINE, blocks = [], node, i, top, bottom, start = 0, cut, whole;
-    for (node = view.firstChild; node; node = node.nextSibling) {
-      if (node.nodeType === 1 && node.offsetHeight && node.id !== 'spacer') { blocks.push(node); }
+    for (node = doc.firstChild; node; node = node.nextSibling) {
+      if (node.nodeType === 1 && node.offsetHeight) { blocks.push(node); }
     }
     height = view.clientHeight;
     starts = [0];
@@ -27,43 +29,88 @@
     ends.push(start + height);
   }
   function show() {
+    var last = starts.length - 1;
     view.scrollTop = starts[page];
-    mask.style.height = Math.max(0, starts[page] + height - ends[page]) + 'px';
-    document.getElementById('pager').style.visibility = starts.length > 1 ? 'visible' : 'hidden';
-    document.getElementById('count').innerHTML = (page + 1) + ' of ' + starts.length;
-    document.getElementById('prev').className = page > 0 ? '' : 'off';
-    document.getElementById('next').className = page + 1 < starts.length ? '' : 'off';
+    el('mask').style.height = Math.max(0, starts[page] + height - ends[page]) + 'px';
+    el('pager').style.visibility = last > 0 ? 'visible' : 'hidden';
+    el('count').innerHTML = (page + 1) + ' of ' + (last + 1);
+    el('prev').className = page > 0 ? '' : 'off';
+    el('next').className = page < last ? '' : 'off';
   }
+  /* Fit the current doc to the screen, whose height changes when the Kindle's toolbar comes or goes. */
+  function lay() {
+    height = view.clientHeight;
+    spacer.style.height = height + 'px'; /* room for the last page to start where it should */
+    if (doc.id === 'news') { doc.style.fontSize = Math.floor(height / ROWS) + 'px'; }
+    if (doc.id === 'word') { fitGame(); }
+    measure();
+  }
+  function beside(by) {
+    var node = el(article), all = [], i;
+    for (node = view.firstChild; node; node = node.nextSibling) { if ((' ' + node.className + ' ').indexOf(' article ') > 0) { all.push(node); } }
+    for (i = 0; i < all.length; i++) { if (all[i].id === article) { return all[(i + by + all.length) % all.length]; } }
+  }
+  window.go = function (name) {
+    var again, tab;
+    if (name === 'reads') { name = article; }
+    if (!el(name)) { return false; }
+    again = doc && doc.id === name;
+    if (doc) { pages[doc.id] = page; doc.style.display = 'none'; }
+    doc = el(name);
+    tab = doc.className.indexOf('article') > 0 ? 'reads' : name === 'word' ? 'word' : 'news';
+    if (tab === 'reads') { article = name; }
+    document.body.className = doc.className.indexOf('fromnews') > 0 ? 'story' : tab;
+    el('tab-news').className = tab === 'news' ? 'on' : '';
+    el('tab-reads').className = tab === 'reads' ? 'on' : '';
+    el('tab-word').className = tab === 'word' ? 'on' : '';
+    if (name === 'word') { showGame(); }
+    doc.style.display = 'block';
+    lay();
+    /* Lists and articles reopen where you left them; tapping the tab you are on starts over. */
+    page = again || document.body.className === 'story' ? 0 : Math.min(pages[name] || 0, starts.length - 1);
+    if (tab === 'reads') { el('after').innerHTML = ''; el('after').appendChild(document.createTextNode('Next: ' + beside(1).getAttribute('data-title'))); }
+    show();
+    return false;
+  };
   window.turn = function (by) {
     var to = Math.max(0, Math.min(starts.length - 1, page + by));
     if (to !== page) { page = to; show(); }
     return false;
   };
-  /* Coming back from an article, open the list where that article is. */
-  function findPage() {
-    var item = location.hash && document.getElementById(location.hash.slice(1));
-    if (!item) { return; }
-    while (page + 1 < starts.length && starts[page + 1] <= item.offsetTop) { page++; }
+  /* The next article, or the one before; after the last comes the first. */
+  window.follow = function (by) {
+    var name = beside(by).id;
+    pages[name] = 0;
+    return go(name);
+  };
+  function swipe(dx, dy) {
+    var sideways = Math.abs(dx) > Math.abs(dy), by = (sideways ? dx : dy) < 0 ? 1 : -1, kind = document.body.className;
+    if (kind === 'reads' && !sideways) { follow(by); }
+    else if (kind === 'story' && sideways && by < 0 && page === 0) { go('news'); }
+    else { turn(by); }
   }
-  /* As in a Kindle book: swipe to turn, or tap the text. A tap near the left edge goes back. */
+  window.swipe = swipe;
   function listen() {
     var x, y;
+    function now() { return new Date().getTime(); }
     function down(e) { x = e.clientX; y = e.clientY; }
     function up(e) {
       var dx = e.clientX - x, dy = e.clientY - y;
-      if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) { swiped = new Date().getTime(); turn(dx < 0 ? 1 : -1); }
+      if (Math.max(Math.abs(dx), Math.abs(dy)) > 60) { swiped = now(); swipe(dx, dy); }
     }
     view.addEventListener('touchstart', function (e) { down(e.touches[0]); }, false);
+    view.addEventListener('touchmove', function (e) { e.preventDefault(); }, false);
     view.addEventListener('touchend', function (e) { up(e.changedTouches[0]); }, false);
     view.addEventListener('mousedown', down, false);
-    view.addEventListener('mouseup', function (e) { if (new Date().getTime() - swiped > 600) { up(e); } }, false);
+    view.addEventListener('mouseup', function (e) { if (now() - swiped > 600) { up(e); } }, false);
     view.addEventListener('dragstart', function (e) { e.preventDefault(); }, false);
+    /* After a swipe, ignore the tap that some browsers add. A tap on text turns the page, as in a book. */
     view.addEventListener('click', function (e) {
       var node = e.target;
-      if (new Date().getTime() - swiped < 600) { e.preventDefault(); return; }
+      if (now() - swiped < 600) { e.preventDefault(); e.stopPropagation(); return; }
       while (node && node !== view) { if (node.nodeName === 'A') { return; } node = node.parentNode; }
-      turn(e.clientX < window.innerWidth * 0.3 ? -1 : 1);
-    }, false);
+      if (doc.id !== 'word') { turn(e.clientX < window.innerWidth * 0.3 ? -1 : 1); }
+    }, true);
   }
   /* Leave for the Kindle's own library. Two ways, because the toolbar is hidden and this must work. */
   window.openBooks = function () {
@@ -76,55 +123,33 @@
     } catch (e2) { /* waking the Kindle twice within 20 seconds also opens the library */ }
     return false;
   };
-  /* In the Kindle app, new stories arrive while the front page is open. Reload once they are there. */
+  /* In the Kindle app, new stories arrive while the page is open. Load them, but never in the middle of something. */
   window.watchStamp = function (mine) {
     if (location.protocol !== 'file:') { return; }
-    window.gotStamp = function (latest) { if (latest !== mine) { location.reload(); } };
+    window.gotStamp = function (latest) { if (latest !== mine && doc.id === 'news' && page === 0) { location.reload(); } };
     setInterval(function () {
-      var old = document.getElementById('stamp'), script = document.createElement('script');
+      var old = el('stamp'), script = document.createElement('script');
       if (old) { old.parentNode.removeChild(old); }
       script.id = 'stamp';
       script.src = 'stamp.js?' + new Date().getTime();
       document.body.appendChild(script);
     }, 10000);
   };
-  /* The front page is one screen, so drop the last headlines if they don't fit. */
-  var dropped = [];
-  function fitPicks() {
-    var picks = document.getElementById('picks'), scene = document.getElementById('scene'), limit = view.clientHeight;
-    while (dropped.length) { picks.appendChild(dropped.pop()); }
-    if (scene.offsetTop > picks.offsetTop) { limit = scene.offsetTop; } /* the picture is below them */
-    while (picks.lastChild && picks.offsetTop + picks.offsetHeight > limit) { dropped.push(picks.removeChild(picks.lastChild)); }
-  }
-  /* The page grows when the Kindle's toolbar goes away. */
-  function refit() {
-    var was = starts && starts[page];
-    /* Never reload here: loading can bring the toolbar back, which would resize the page again. */
-    if (document.getElementById('picks')) { fitPicks(); }
-    if (window.fitGame) { window.fitGame(); }
-    if (!document.getElementById('pager') || view.clientHeight === height) { return; }
-    measure();
-    page = 0;
-    while (page + 1 < starts.length && starts[page + 1] <= was) { page++; }
-    document.getElementById('spacer').style.height = height + 'px';
-    show();
-  }
   window.onload = function () {
-    var spacer;
-    view = document.getElementById('view');
-    mask = document.getElementById('mask');
-    if (document.getElementById('pager')) {
-      measure();
-      /* Room below the text, so the last screen can start exactly where it should. */
-      spacer = document.createElement('div');
-      spacer.id = 'spacer';
-      spacer.style.height = height + 'px';
-      view.appendChild(spacer);
-      findPage();
+    view = el('view');
+    spacer = document.createElement('div');
+    view.appendChild(spacer);
+    go(el('news').firstChild ? 'news' : 'reads');
+    listen();
+    /* Never reload here: loading can bring the toolbar back, which would resize the page again. */
+    window.onresize = function () {
+      var was = starts[page];
+      if (view.clientHeight === height) { return; }
+      if (doc.id === 'news') { was = page; lay(); page = Math.min(was, starts.length - 1); show(); return; }
+      lay();
+      page = 0;
+      while (page + 1 < starts.length && starts[page + 1] <= was) { page++; }
       show();
-      listen();
-    } else if (document.getElementById('picks')) { fitPicks(); }
-    if (window.startGame) { window.startGame(); }
-    window.onresize = refit;
+    };
   };
 }());

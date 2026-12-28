@@ -80,11 +80,12 @@
     return false;
   };
   window.practice = function () { begin(false); return false; };
-  window.startGame = function () { begin(true); fitGame(); };
+  /* Called each time the game comes up. A day-old word makes way for today's. */
+  window.showGame = function () { if (!answer || (daily && day !== today())) { begin(true); } };
   /* Shrink the game until it fits; also called when the screen changes height. */
   window.fitGame = function () {
-    var view = el('view'), size = 100;
-    view.style.fontSize = '';
-    while (size > 60 && view.scrollHeight > view.clientHeight) { size -= 4; view.style.fontSize = size + '%'; }
+    var game = el('word'), room = el('view').clientHeight, size = 100;
+    game.style.fontSize = '';
+    while (size > 60 && game.offsetHeight > room) { size -= 4; game.style.fontSize = size + '%'; }
   };
 }());

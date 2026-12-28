@@ -21,8 +21,17 @@ for name, site in (pair.split("=") for pair in sys.argv[2:]):
     assert changed.count("window.name") == 1 and "? 'js offline'" in changed and "location.protocol" not in changed
     head.write_text(changed + """
 window.kindle = { messaging: { sendMessage: function () {
-  document.getElementById('view').innerHTML = '<h1>Books</h1><p>Your Kindle library opens here.</p>';
+  document.getElementById('news').innerHTML = '<p style="font-size:28px;padding-top:40px">Your Kindle library opens here.</p>';
+  go('news');
 } } };
+// A trackpad swipe or mouse wheel counts as one swipe on the Kindle.
+var sumX = 0, sumY = 0, spent = false, quiet;
+window.addEventListener('wheel', function (e) {
+  clearTimeout(quiet);
+  quiet = setTimeout(function () { sumX = sumY = 0; spent = false; }, 180);
+  sumX += e.deltaX; sumY += e.deltaY;
+  if (!spent && Math.max(Math.abs(sumX), Math.abs(sumY)) > 50) { spent = true; swipe(-sumX, -sumY); }
+});
 window.addEventListener('message', function (e) {
   if (e.source !== window.parent) { return; }
   if (e.data.text && e.data.text !== window.name) { window.name = String(parseFloat(e.data.text) || 28); location.reload(); }

@@ -102,26 +102,26 @@ def e(text):
     return html.escape(text, quote=True)
 
 
-TABS = (("news", "news.html", "News"), ("reads", "reads.html", "Articles"), ("word", "word.html", "Game"))
+TABS = (("news", "News", "return go('news')"), ("reads", "Articles", "return go('reads')"),
+        ("word", "Game", "return go('word')"), ("books", "Books", "return openBooks()"))
 
 
-def page(title, body, tab="", top="", up="", scripts="", kind=""):
-    """Every page has the same strip on top, and the same tabs below; up is where the current tab leads."""
-    top = top or ('<div id="pager"><a id="prev" href="#" onclick="return turn(-1)"></a><span id="count"></span>'
-                  '<a id="next" href="#" onclick="return turn(1)"></a></div>')
-    nav = "".join(f'<td><a class="{name}{" on" if name == tab else ""}" href="{up if up and name == tab else href}"><i></i>{label}</a></td>'
-                  for name, href, label in TABS)
-    nav += '<td class="shelf"><a class="books" href="#" onclick="return openBooks()"><i></i>Books</a></td>'
-    return ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
-            '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            f'<title>{e(title)}</title><link rel="stylesheet" href="style.css"><script src="head.js"></script></head><body class="{kind}">'
-            f'<div id="top"><a id="logo" href="index.html">The Daily Page</a>{top}</div>'
-            f'<div id="view">{body}</div><div id="mask"></div><div id="bar"><table><tr>{nav}</tr></table></div>'
-            f'<script src="app.js"></script>{scripts}</body></html>')
+def row(item, name):
+    return (f'<a class="item" href="#{name}" onclick="return go(this.hash.slice(1))">'
+            f'<b>{e(shorten(item["title"], 98))}</b><span>{e(item["source"])}</span></a>')
 
 
-def row(item, href, note):
-    return f'<a class="item" id="{href[:-5]}" href="{href}"><b>{e(item["title"])}</b><span>{e(note)}</span></a>'
+def story(item, name, kind):
+    byline = " · ".join(x for x in (item["source"], item["author"], item["when"] and f'{item["when"]:%-d %B}') if x)
+    body = "".join(f"<{tag}>{e(text)}</{tag}>" for tag, text in item["body"])
+    link = item["link"] if item["link"].startswith(("https://", "http://")) else ""
+    host = urllib.parse.urlsplit(link).netloc.removeprefix("www.")
+    excerpt = "" if item["full_text"] else "This is only the opening. "
+    more = (f'<p class="site">{excerpt}The original is at {e(host)}.</p>'
+            f'<p class="outside">{excerpt}<a href="{e(link)}"><u>Open the original page</u></a></p>') if link else ""
+    credit = f'<p>{e(item["credit"])}</p>' if item["credit"] else ""
+    return (f'<div class="doc {kind}" id="{name}" data-title="{e(item["title"])}"><h1>{e(item["title"])}</h1>'
+            f'<p class="date">{e(byline)}</p>{body}{credit}{more}<img class="end" src="end.png" alt=""></div>')
 
 
 def build(config, load, out, now):
@@ -135,28 +135,29 @@ def build(config, load, out, now):
     def write(name, text):
         (out / name).write_text(text, encoding="utf-8")
 
-    for prefix, items, tab in (("n", news, "news"), ("r", reads, "reads")):
-        for number, item in enumerate(items):
-            byline = " · ".join(x for x in (item["source"], item["author"], item["when"] and f'{item["when"]:%-d %B}') if x)
-            body = "".join(f"<{tag}>{e(text)}</{tag}>" for tag, text in item["body"])
-            link = item["link"] if item["link"].startswith(("https://", "http://")) else ""
-            host = urllib.parse.urlsplit(link).netloc.removeprefix("www.")
-            excerpt = "" if item["full_text"] else "This is only the opening. "
-            more = f'<p class="site">{excerpt}The original is at {e(host)}.</p><p class="outside">{excerpt}<a href="{e(link)}"><u>Open the original page</u></a></p>' if link else ""
-            credit = f'<p>{e(item["credit"])}</p>' if item["credit"] else ""
-            write(f"{prefix}{number}.html", page(item["title"], f'<h1>{e(item["title"])}</h1><p class="date">{e(byline)}</p>{body}{credit}{more}<img class="end" src="end.png" alt="">',
-                                               tab=tab, up=f"{tab}.html#{prefix}{number}"))
-
-    write("news.html", page("News", '<div class="head"><img src="news.png" alt=""><h1>News</h1></div>' + "".join(row(i, f"n{n}.html", i["source"]) for n, i in enumerate(news)), tab="news"))
-    write("reads.html", page("Articles", '<div class="head"><img src="reads.png" alt=""><h1>Articles</h1></div>' + "".join(row(i, f"r{n}.html", i["source"]) for n, i in enumerate(reads)), tab="reads"))
-
+    game = ('<img id="mood" src="think.png" alt=""><table id="grid"></table><p id="say"></p><div id="keys"></div>'
+            '<p class="key">Black: right place. Striped: wrong place. No box: not in the word.</p>'
+            '<p class="key"><a href="#" onclick="return practice()"><u>Practice word</u></a></p>')
+    # Everything is one page: loading another can flash the Kindle's toolbar back for a moment.
+    docs = ('<div class="doc" id="news">' + "".join(row(i, f"n{n}") for n, i in enumerate(news)) + "</div>"
+            + "".join(story(i, f"n{n}", "fromnews") for n, i in enumerate(news))
+            + "".join(story(i, f"r{n}", "article") for n, i in enumerate(reads))
+            + f'<div class="doc" id="word">{game}</div>')
     stamp = f"{now:%Y%m%d%H%M%S}"
-    # app.js drops the last of these when the screen has no room for them.
-    picks = [(i, "n0.html") for i in news[:1]] + [(i, "r0.html") for i in reads[:1]] + [(i, f"n{n}.html") for n, i in enumerate(news[:4]) if n]
-    home = ('<div id="picks">' + "".join(row({**i, "title": shorten(i["title"], 90)}, href, i["source"]) for i, href in picks)
-            + '</div><img id="scene" src="scene.png" alt="">')
-    write("index.html", page(config["title"], home, top=f'<span id="date">{now:%A, %-d %B}</span>', kind="home",
-                             scripts=f'<script>watchStamp("{stamp}")</script>'))
+    nav = "".join(f'<td class="{name}"><a id="tab-{name}" href="#" onclick="{action}">{label}</a></td>' for name, label, action in TABS)
+    write("index.html",
+          '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
+          '<meta name="viewport" content="width=device-width, initial-scale=1">'
+          f'<title>{e(config["title"])}</title><link rel="stylesheet" href="style.css"><script src="head.js"></script></head><body>'
+          '<div id="top"><a href="#" onclick="return go(\'news\')"><i></i>Back</a></div>'
+          f'<div id="view">{docs}</div><div id="mask"></div>'
+          '<div id="foot"><div id="pager"><a id="prev" href="#" onclick="return turn(-1)"></a><span id="count"></span>'
+          '<a id="next" href="#" onclick="return turn(1)"></a></div><a id="down" href="#" onclick="return follow(1)"><i></i><span id="after"></span></a></div>'
+          f'<div id="bar"><table><tr>{nav}</tr></table></div>'
+          '<script src="words.js"></script><script src="game.js"></script><script src="app.js"></script>'
+          f'<script>watchStamp("{stamp}")</script></body></html>')
+    # The Kindle checks for this file before it accepts an update.
+    write("word.html", '<!DOCTYPE html><title>Moved</title><script>location.replace("index.html")</script>')
     write("stamp.js", f'if(window.gotStamp){{gotStamp("{stamp}")}}')
 
     guesses = set((ROOT / "guesses.txt").read_text().split())
@@ -164,11 +165,6 @@ def build(config, load, out, now):
     while math.gcd(7, len(answers)) != 1:
         answers.pop()
     write("words.js", f"var ANSWERS='{' '.join(answers)}'.split(' ');var GUESSES='{' '.join(sorted(guesses))}';")
-    game = ('<img id="mood" src="think.png" alt=""><table id="grid"></table><p id="say"></p><div id="keys"></div>'
-            '<p class="key">Black: right place. Striped: wrong place. No box: not in the word.</p>')
-    write("word.html", page("Five Letters", game, tab="word", kind="game",
-                            top='<a id="practice" href="#" onclick="return practice()">Practice word</a>', scripts='<script src="words.js"></script><script src="game.js"></script>'))
-
     # The Kindle app downloads this one file, so it can show everything offline.
     files = sorted(p for p in out.iterdir() if p.suffix in (".html", ".css", ".js", ".png", ".ttf"))
     with tarfile.open(out / "site.tar.gz", "w:gz") as bundle:
