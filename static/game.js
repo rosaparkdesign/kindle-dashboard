@@ -46,17 +46,20 @@
     }
     el('keys').innerHTML = html;
   }
+  function mood(name) { el('mood').src = name + '.png'; }
   function say(text) { el('say').innerHTML = text || '&nbsp;'; }
   function finish() {
     var won = tries[tries.length - 1] === answer;
     if (!won && tries.length < 6) { return; }
     done = true;
+    mood(won ? 'happy' : 'sad');
     say(won ? 'Solved in ' + tries.length + '!' : 'The word was ' + answer.toUpperCase() + '.');
   }
   function begin(isDaily) {
     daily = isDaily; day = today(); saveKey = 'word' + day; tries = []; current = ''; done = false;
     /* 7 shares no factor with the list length (checked by build.py), so every word comes up once. */
     answer = ANSWERS[isDaily ? (day * 7) % ANSWERS.length : Math.floor(Math.random() * ANSWERS.length)];
+    mood('think');
     say(isDaily ? 'Today\'s word' : 'Practice word');
     if (isDaily) {
       try { if (localStorage[saveKey]) { tries = localStorage[saveKey].split(','); finish(); } } catch (e) { tries = []; }

@@ -5,6 +5,7 @@ A small set of static pages for the Kindle Paperwhite's built-in browser: headli
 - **Change what appears:** edit `feeds.json`. Any RSS feed with `<item>` entries works. Keep `full_text` false unless the source's licence allows republishing, because the published pages are public.
 - **Change the game's words:** edit `answers.txt`.
 - **Try it locally:** `python3 build.py`, then open `public/index.html`. Add `--samples tests/samples` to build without a network.
+- **Change the look:** `build.py --style ink` (hand-drawn) or `--style pixel`. Each style lives in `styles/`; `art/ink.js` and `art/pixel.py` draw its pictures.
 - **Time zone:** `build.py --timezone`, New York by default.
 
 ## Publishing

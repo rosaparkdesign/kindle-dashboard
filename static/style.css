@@ -42,4 +42,16 @@ blockquote{margin:0 0 .85em;padding-left:1em;border-left:3px solid #000}
 #keys .wide a{font-size:.75em;line-height:2.8em}
 #bar table{table-layout:fixed}
 .books{display:none}
-.offline .books{display:table-cell}
+.offline .books{display:inline}
+.home #view{overflow:hidden}
+#top{overflow:hidden}
+#menu a{white-space:nowrap}
+#menu i{font-style:normal}
+#scene{display:block;width:688px;height:auto}
+.js .home{overflow:hidden}
+.home .date{border:0;margin:0;padding:0;float:right}
+.head{overflow:hidden}
+.head img{float:right}
+.end{display:block;margin:1.4em auto 1em}
+.game #view{position:relative}
+#mood{position:absolute;right:1.3em;top:3.2em}

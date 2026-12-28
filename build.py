@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).parent
 CONTENT = "{http://purl.org/rss/1.0/modules/content/}encoded"
+NEAR = {"ink": "Striped", "pixel": "Dotted"}
 CREATOR = "{http://purl.org/dc/elements/1.1/}creator"
 KEEP = {"p": "p", "blockquote": "blockquote", "h1": "h2", "h2": "h2", "h3": "h3", "h4": "h3", "li": "p"}
 SKIP = {"script", "style", "figure", "figcaption", "iframe", "table", "form", "noscript"}
@@ -102,15 +103,16 @@ def e(text):
     return html.escape(text, quote=True)
 
 
-def page(title, body, up=None, scripts="", bar=""):
+def page(title, body, up=None, scripts="", kind=""):
+    bar = ""
     if up:
         bar = (f'<div id="bar"><table><tr><td><a id="back" data-up="{e(up[1])}" href="{up[0]}" onclick="return turn(-1)">{e(up[1])}</a></td>'
                '<td><a href="index.html">Home</a></td>'
                '<td><a id="where" href="#" onclick="return turn(1)">Next &rsaquo;</a></td></tr></table></div>')
-    paged = ' class="paged"' if bar else ""
+    kind = f' class="{"paged" if bar else kind}"'
     return ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            f'<title>{e(title)}</title><link rel="stylesheet" href="style.css"><script src="head.js"></script></head><body{paged}>'
+            f'<title>{e(title)}</title><link rel="stylesheet" href="style.css"><script src="head.js"></script></head><body{kind}>'
             f'<div id="view">{body}</div><div id="mask"></div>{bar}<script src="app.js"></script>{scripts}</body></html>')
 
 
@@ -118,13 +120,15 @@ def row(item, href, note):
     return f'<a class="item" href="{href}"><b>{e(item["title"])}</b><span>{e(note)}</span></a>'
 
 
-def build(config, load, out, now):
+def build(config, load, out, now, style):
     news, reads = collect(config["news"], load), collect(config["reads"], load)
     if not news and not reads:
         raise SystemExit("Every feed failed; leaving the published pages alone.")
     out.mkdir(parents=True, exist_ok=True)
-    for path in (ROOT / "static").iterdir():
-        shutil.copy(path, out)
+    for path in [*(ROOT / "static").iterdir(), *(ROOT / "styles" / style).iterdir()]:
+        if path.name != "style.css":
+            shutil.copy(path, out)
+    (out / "style.css").write_text("".join((ROOT / folder / "style.css").read_text() for folder in ("static", f"styles/{style}")))
 
     def write(name, text):
         (out / name).write_text(text, encoding="utf-8")
@@ -138,20 +142,20 @@ def build(config, load, out, now):
             excerpt = "" if item["full_text"] else "This is only the opening. "
             more = f'<p class="site">{excerpt}The original is at {e(host)}.</p><p class="outside">{excerpt}<a href="{e(link)}"><u>Open the original page</u></a></p>' if link else ""
             credit = f'<p>{e(item["credit"])}</p>' if item["credit"] else ""
-            write(f"{prefix}{number}.html", page(item["title"], f'<h1>{e(item["title"])}</h1><p class="date">{e(byline)}</p>{body}{credit}{more}', up))
+            write(f"{prefix}{number}.html", page(item["title"], f'<h1>{e(item["title"])}</h1><p class="date">{e(byline)}</p>{body}{credit}{more}<img class="end" src="end.png" alt="">', up))
 
-    write("news.html", page("News", "<h1>News</h1>" + "".join(row(i, f"n{n}.html", i["source"]) for n, i in enumerate(news)), ("index.html", "")))
-    write("reads.html", page("Reads", "<h1>Reads</h1>" + "".join(row(i, f"r{n}.html", i["source"]) for n, i in enumerate(reads)), ("index.html", "")))
+    write("news.html", page("News", '<div class="head"><img src="news.png" alt=""><h1>News</h1></div>' + "".join(row(i, f"n{n}.html", i["source"]) for n, i in enumerate(news)), ("index.html", "")))
+    write("reads.html", page("Reads", '<div class="head"><img src="reads.png" alt=""><h1>Reads</h1></div>' + "".join(row(i, f"r{n}.html", i["source"]) for n, i in enumerate(reads)), ("index.html", "")))
 
     stamp = f"{now:%Y%m%d%H%M%S}"
-    home = f'<h1>{e(config["title"])}</h1><p class="date">{now:%A, %-d %B} · updated {now:%H:%M}</p>'
-    home += "".join(row(i, f"n{n}.html", i["source"]) for n, i in enumerate(news[:3]))
-    if reads:
-        home += "<h2>Something to read</h2>" + row(reads[0], "r0.html", reads[0]["source"])
-    home_bar = ('<div id="bar"><table><tr><td><a href="news.html">News</a></td><td><a href="reads.html">Reads</a></td>'
-                '<td><a href="word.html">Five Letters</a></td>'
-                '<td class="books"><a href="#" onclick="return openBooks()">My books</a></td></tr></table></div>')
-    write("index.html", page(config["title"], home, bar=home_bar, scripts=f'<script>watchStamp("{stamp}")</script>'))
+    scene = '<img id="scene" src="scene.png" alt="">'
+    home = (f'<div id="top"><p class="date">{now:%A, %-d %B}</p><h1>{e(config["title"])}</h1></div>{scene}'
+            '<div id="menu"><a href="news.html">News</a><i>, </i><a href="reads.html">Reads</a><i>, </i><br>'
+            '<a href="word.html">Five Letters</a><span class="books"><i>, </i><a href="#" onclick="return openBooks()">My books</a></span></div>')
+    # app.js drops the last of these when the screen has no room for them.
+    picks = [(i, "n0.html") for i in news[:1]] + [(i, "r0.html") for i in reads[:1]] + [(i, "n1.html") for i in news[1:2]]
+    home += '<div id="picks">' + "".join(row({**i, "title": shorten(i["title"], 84)}, href, i["source"]) for i, href in picks) + "</div>"
+    write("index.html", page(config["title"], home, kind="home", scripts=f'<script>watchStamp("{stamp}")</script>'))
     write("stamp.js", f'if(window.gotStamp){{gotStamp("{stamp}")}}')
 
     guesses = set((ROOT / "guesses.txt").read_text().split())
@@ -159,14 +163,14 @@ def build(config, load, out, now):
     while math.gcd(7, len(answers)) != 1:
         answers.pop()
     write("words.js", f"var ANSWERS='{' '.join(answers)}'.split(' ');var GUESSES='{' '.join(sorted(guesses))}';")
-    game = ('<table id="grid"></table><p id="say"></p><div id="keys"></div>'
-            '<p class="key">Black: right place. Grey: wrong place. No box: not in the word.</p>'
+    game = ('<img id="mood" src="think.png" alt=""><table id="grid"></table><p id="say"></p><div id="keys"></div>'
+            f'<p class="key">Black: right place. {NEAR[style]}: wrong place. No box: not in the word.</p>'
             '<table style="margin-top:.6em;text-align:center"><tr><td><a href="index.html"><u>Home</u></a></td>'
             '<td><a href="#" onclick="return practice()"><u>Practice word</u></a></td></tr></table>')
-    write("word.html", page("Five Letters", game, scripts='<script src="words.js"></script><script src="game.js"></script>'))
+    write("word.html", page("Five Letters", game, kind="game", scripts='<script src="words.js"></script><script src="game.js"></script>'))
 
     # The Kindle app downloads this one file, so it can show everything offline.
-    files = sorted(p for p in out.iterdir() if p.suffix in (".html", ".css", ".js"))
+    files = sorted(p for p in out.iterdir() if p.suffix in (".html", ".css", ".js", ".png", ".ttf"))
     with tarfile.open(out / "site.tar.gz", "w:gz") as bundle:
         for path in files:
             bundle.add(path, arcname=path.name)
@@ -176,7 +180,8 @@ if __name__ == "__main__":
     args = argparse.ArgumentParser()
     args.add_argument("--out", type=Path, default=ROOT / "public")
     args.add_argument("--timezone", default="America/New_York")
+    args.add_argument("--style", choices=("ink", "pixel"), default="ink")
     args.add_argument("--samples", type=Path, help="folder of saved feeds to use instead of the network")
     args = args.parse_args()
     loader = (lambda f: (args.samples / f"{f['name']}.xml").read_bytes()) if args.samples else fetch
-    build(json.loads((ROOT / "feeds.json").read_text()), loader, args.out, datetime.now(ZoneInfo(args.timezone)))
+    build(json.loads((ROOT / "feeds.json").read_text()), loader, args.out, datetime.now(ZoneInfo(args.timezone)), args.style)

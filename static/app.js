@@ -1,7 +1,7 @@
 /* ES5 only. Turns a long page into tap-to-turn screens, which suits e-ink better than scrolling.
    head.js has already set the text size and layout, so nothing moves after the first paint. */
 (function () {
-  var page = 0, view, bar, mask, starts, ends, height;
+  var page = 0, view, mask, starts, ends, height;
 
   /* Work out where each screen starts, so no headline or line of text is cut in half. */
   function measure() {
@@ -61,10 +61,15 @@
       document.body.appendChild(script);
     }, 10000);
   };
+  /* The front page is one screen, so drop the last headlines if they don't fit. */
+  function fitPicks() {
+    var picks = document.getElementById('picks'), scene = document.getElementById('scene'), limit = window.innerHeight;
+    if (scene.offsetTop > picks.offsetTop) { limit = scene.offsetTop; } /* the picture is below them */
+    while (picks.lastChild && picks.offsetTop + picks.offsetHeight > limit) { picks.removeChild(picks.lastChild); }
+  }
   window.onload = function () {
     var spacer;
     view = document.getElementById('view');
-    bar = document.getElementById('bar');
     mask = document.getElementById('mask');
     if (document.getElementById('where')) {
       measure();
@@ -74,10 +79,7 @@
       spacer.style.height = height + 'px';
       view.appendChild(spacer);
       show();
-    } else if (bar) { /* the front page has no second screen, so drop an item that doesn't fit */
-      measure();
-      mask.style.height = Math.max(0, height - ends[0]) + 'px';
-    }
+    } else if (document.getElementById('picks')) { fitPicks(); }
     if (window.startGame) { window.startGame(); }
   };
 }());
