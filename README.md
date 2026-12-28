@@ -18,3 +18,7 @@ GitHub pauses scheduled runs in a public repository after 60 days without activi
 ## On the Kindle
 
 Open the browser from the menu (it may be called Experimental Browser), enter the page's address, and bookmark it.
+
+## As an app on a jailbroken Kindle
+
+Copy `kindle/daily` to the top level of the Kindle's drive, unpack the published `site.tar.gz` into `daily/site`, and copy `kindle/daily.sh` into `documents`. "The Daily Page" then appears in the library. Each time it opens it fetches the latest pages if Wi-Fi is on, and otherwise shows the last ones it has. `daily/log.txt` records what happened.

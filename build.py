@@ -1,5 +1,5 @@
 """Build the Kindle dashboard as plain static pages. Standard library only."""
-import argparse, html, json, math, shutil, sys, urllib.request
+import argparse, html, json, math, shutil, sys, tarfile, urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime
 from email.utils import parsedate_to_datetime
@@ -133,7 +133,7 @@ def build(config, load, out, now):
             byline = " · ".join(x for x in (item["source"], item["author"], item["when"] and f'{item["when"]:%-d %B}') if x)
             body = "".join(f"<{tag}>{e(text)}</{tag}>" for tag, text in item["body"])
             link = item["link"] if item["link"].startswith(("https://", "http://")) else ""
-            more = f'<p><a href="{e(link)}"><u>Open the original page</u></a></p>' if link else ""
+            more = f'<p class="outside"><a href="{e(link)}"><u>Open the original page</u></a></p>' if link else ""
             credit = f'<p>{e(item["credit"])}</p>' if item["credit"] else ""
             write(f"{prefix}{number}.html", page(item["title"], f'<h1>{e(item["title"])}</h1><p class="date">{e(byline)}</p><br>{body}{credit}{more}', up))
 
@@ -158,6 +158,12 @@ def build(config, load, out, now):
             '<table style="margin-top:.6em;text-align:center"><tr><td><a href="index.html"><u>Home</u></a></td>'
             '<td><a href="#" onclick="return practice()"><u>Practice word</u></a></td></tr></table>')
     write("word.html", page("Five Letters", game, scripts='<script src="words.js"></script><script src="game.js"></script>'))
+
+    # The Kindle app downloads this one file, so it can show everything offline.
+    files = sorted(p for p in out.iterdir() if p.suffix in (".html", ".css", ".js"))
+    with tarfile.open(out / "site.tar.gz", "w:gz") as bundle:
+        for path in files:
+            bundle.add(path, arcname=path.name)
 
 
 if __name__ == "__main__":

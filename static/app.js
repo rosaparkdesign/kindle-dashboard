@@ -31,6 +31,8 @@
   window.onload = function () {
     view = document.getElementById('view');
     bar = document.getElementById('bar');
+    /* Inside the Kindle app an outside page would have no way back, so hide those links. */
+    if (location.protocol === 'file:') { document.body.id = 'offline'; }
     layout();
     if (window.startGame) { window.startGame(); }
   };

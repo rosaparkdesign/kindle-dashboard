@@ -33,3 +33,4 @@ blockquote{margin:0 0 .85em;padding-left:1em;border-left:3px solid #000}
 #keys .near{background:#bbb}
 #keys .miss{color:#aaa;border-color:#ccc}
 .key{text-align:center;font-size:.75em;margin:.5em 0 0}
+#offline .outside{display:none}
