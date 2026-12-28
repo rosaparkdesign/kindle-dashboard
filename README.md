@@ -22,3 +22,9 @@ Open the browser from the menu (it may be called Experimental Browser), enter th
 ## As an app on a jailbroken Kindle
 
 Copy `kindle/daily` to the top level of the Kindle's drive, unpack the published `site.tar.gz` into `daily/site`, and copy `kindle/daily.sh` into `documents`. "The Daily Page" then appears in the library. Each time it opens it fetches the latest pages if Wi-Fi is on, and otherwise shows the last ones it has. `daily/log.txt` records what happened.
+
+## Simulator
+
+`simulator/` wraps the built pages in a clickable Kindle at the device's real screen size, to try a design before it is published:
+
+    python3 build.py --out public && python3 simulator/build.py public /tmp/simulator

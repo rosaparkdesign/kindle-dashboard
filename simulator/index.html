@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kindle simulator</title>
+<meta name="claude:search" content="A clickable Kindle Paperwhite on a lilac page, running a small news, reading and word-game app at the device's real 758 by 1024 screen. Tap through headlines and articles, play the five-letter word game, change the text size and scale the device to match a real one. Also: e-reader emulator, e-ink preview, prototype viewer.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d8cdea,#1c1427);--ink:light-dark(#21152f,#f1eaf9);--soft:light-dark(#c6b7de,#33254a);--case:#3d2a5c;--on:light-dark(#3d2a5c,#d8cdea);--onink:light-dark(#fff,#21152f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;max-width:1080px;margin:auto;padding:24px 16px 40px}
+h1{font-size:34px;line-height:1.05;margin:0 0 10px}h2{font-size:18px;margin:26px 0 6px}p{margin:0 0 10px;max-width:60ch}
+#stage{display:flex;justify-content:center}
+#hold{position:relative;width:calc(1066px*var(--s,.5));height:calc(1478px*var(--s,.5));flex:none}
+#device{position:absolute;left:0;top:0;width:1066px;height:1478px;transform:scale(var(--s,.5));transform-origin:0 0;background:#19171a;border:20px solid var(--case);border-radius:74px;box-shadow:inset 0 0 0 3px #000,inset 0 5px 10px #4a464d}
+#screen{position:absolute;left:134px;top:136px;width:758px;height:1024px;background:#fff;overflow:hidden}
+#logo{position:absolute;left:0;right:0;bottom:92px;text-align:center;color:#b9b5bb;font-size:62px;line-height:1;font-weight:600}
+#tools{height:119px;border-bottom:2px solid #777;color:#111;font:16px/1 Figtree,sans-serif;position:relative}
+#status{display:flex;justify-content:space-between;padding:10px 62px 0 34px;font-size:19px}
+#icons{display:flex;position:absolute;left:14px;top:40px;height:79px}
+#icons button,#icons span{width:91px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:0;background:none;color:#111;font:15px Figtree,sans-serif;padding:0}
+#icons button{cursor:pointer}#icons svg{width:32px;height:32px;fill:none;stroke:#111;stroke-width:2}
+#find{position:absolute;left:482px;right:0;top:40px;height:79px;border-left:1px solid #999;display:flex;align-items:center;padding-left:24px;color:#888;font-size:20px;gap:14px}
+#find svg{width:36px;fill:none;stroke:#111;stroke-width:2}
+iframe{display:block;width:758px;height:905px;border:0;background:#fff}
+#paper{position:absolute;inset:0;background:#e6e3da;mix-blend-mode:multiply;pointer-events:none}
+fieldset{border:0;padding:0;margin:0 0 18px}legend,label.t{font-weight:600;padding:0;margin-bottom:6px;display:block}
+.seg{display:flex;gap:4px;background:var(--soft);border-radius:12px;padding:4px;max-width:420px}
+.seg label{flex:1;position:relative}.seg input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg span{display:grid;place-items:center;height:44px;border-radius:9px}.seg input:checked+span{background:var(--on);color:var(--onink);font-weight:600}
+:focus-visible,.seg input:focus-visible+span{outline:3px solid var(--ink);outline-offset:2px}
+#size{width:100%;max-width:420px;height:44px;accent-color:var(--on);margin:0;display:block}
+@media(min-width:900px){main{grid-template-columns:minmax(0,auto) minmax(300px,400px);justify-content:center;gap:56px;align-items:center}}
+</style>
+</head>
+<body>
+<main>
+  <div id="stage"><div id="hold"><div id="device">
+    <div id="screen">
+      <div id="tools">
+        <div id="status"><span>The Daily Page</span><span>80%</span></div>
+        <div id="icons">
+          <button id="home" type="button"><svg viewBox="0 0 32 32"><path d="M4 15 16 4l12 11M7 13v14h18V13"/></svg>home</button>
+          <button id="back" type="button"><svg viewBox="0 0 32 32"><path d="M28 16H5m9-9-9 9 9 9"/></svg>back</button>
+          <span><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="9"/><path d="M16 3v4m0 18v4M3 16h4m18 0h4M7 7l3 3m12 12 3 3m0-18-3 3M10 22l-3 3"/></svg>settings</span>
+          <span><svg viewBox="0 0 32 32"><circle cx="15" cy="12" r="7"/><path d="M22 5v16q0 7-7 7-5 0-7-4"/></svg>goodreads</span>
+          <span><svg viewBox="0 0 32 32"><path d="M3 6h5l4 15h13l3-11H9"/><circle cx="14" cy="26" r="2"/><circle cx="23" cy="26" r="2"/></svg>store</span>
+        </div>
+        <div id="find"><svg viewBox="0 0 32 32"><circle cx="13" cy="13" r="9"/><path d="m20 20 9 9"/></svg>Search</div>
+      </div>
+      <iframe id="app" title="The Daily Page, running at Kindle size" src="site/index.html" name="28"></iframe>
+      <div id="paper"></div>
+    </div>
+    <div id="logo">kindle</div>
+  </div></div></div>
+  <div>
+    <h1>Kindle simulator</h1>
+    <p>These are the real pages, at your Paperwhite's screen size. Click anything on the screen, and play Five Letters too.</p>
+    <h2>Try things out</h2>
+    <fieldset><legend>Text size</legend><div class="seg" id="text">
+      <label><input type="radio" name="text" id="t31" value="31"><span>Small</span></label>
+      <label><input type="radio" name="text" id="t28" value="28" checked><span>Current</span></label>
+      <label><input type="radio" name="text" id="t25" value="25"><span>Large</span></label>
+      <label><input type="radio" name="text" id="t22" value="22"><span>Largest</span></label>
+    </div></fieldset>
+    <label class="t" for="size">Device size</label>
+    <input id="size" type="range" min="28" max="100" step="1">
+    <p>Hold your Kindle up to the screen and drag until they match, to judge how the text really reads.</p>
+    <h2>What only the real Kindle shows</h2>
+    <p>Leftover ghost images, how quickly taps respond, and the exact font: this uses Literata, a close match for the Kindle's Bookerly. On the Kindle, the top "home" button leaves the app. Here it returns to the front page.</p>
+  </div>
+</main>
+<script>
+{
+  const $ = id => document.getElementById(id), app = $('app'), size = $('size');
+  const store = { get: k => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch {} } };
+  const fit = () => Math.min(100, Math.max(28, Math.floor(100 * Math.min(($('stage').clientWidth) / 1066, Math.max(innerHeight - 48, 560) / 1478))));
+  const scale = () => {
+    const most = 100 * $('stage').parentElement.clientWidth / 1066;
+    $('hold').style.setProperty('--s', Math.min(+size.value, most) / 100);
+  };
+  size.value = store.get('kindle-size') || fit();
+  scale();
+  size.addEventListener('input', () => { store.set('kindle-size', size.value); scale(); });
+  addEventListener('resize', () => { if (!store.get('kindle-size')) size.value = fit(); scale(); });
+  const send = () => app.contentWindow.postMessage({ text: document.querySelector('#text input:checked').value }, '*');
+  $('text').addEventListener('change', send);
+  app.addEventListener('load', send);
+  $('home').addEventListener('click', () => app.contentWindow.postMessage({ go: 'home' }, '*'));
+  $('back').addEventListener('click', () => app.contentWindow.postMessage({ go: 'back' }, '*'));
+}
+</script>
+</body>
+</html>
