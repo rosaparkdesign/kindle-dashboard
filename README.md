@@ -21,7 +21,12 @@ Open the browser from the menu (it may be called Experimental Browser), enter th
 
 ## As an app on a jailbroken Kindle
 
-Copy `kindle/daily` to the top level of the Kindle's drive, unpack the published `site.tar.gz` into `daily/site`, and copy `kindle/daily.sh` into `documents`. "The Daily Page" then appears in the library. Each time it opens it fetches the latest pages if Wi-Fi is on, and otherwise shows the last ones it has. `daily/log.txt` records what happened.
+Copy `kindle/daily` to the top level of the Kindle's drive, unpack the published `site.tar.gz` into `daily/site`, and copy the two scripts in `kindle/` into `documents`. Two items appear in the library:
+
+- **The Daily Page** opens the app with the saved stories, then fetches new ones if Wi-Fi is on.
+- **Daily Page at startup** turns start-up mode on or off. It adds or removes one file on the system partition, `/etc/upstart/daily-page.conf`. When on, the page shows after a restart, and on waking unless a book was open.
+
+If start-up mode misbehaves, connect the Kindle over USB, make an empty file named `DISABLED` in `daily/`, and restart. `daily/log.txt` records what happened.
 
 ## Simulator
 

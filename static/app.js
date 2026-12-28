@@ -39,6 +39,28 @@
     show();
     return false;
   };
+  /* Leave for the Kindle's own library. Only its Pillow service may switch apps, so ask that. */
+  window.openBooks = function () {
+    try {
+      window.kindle.messaging.sendMessage('com.lab126.pillow', 'interrogatePillow', {
+        pillowId: 'default_status_bar',
+        'function': "nativeBridge.setLipcProperty('com.lab126.appmgrd','start','app://com.lab126.booklet.home');"
+      });
+    } catch (e) { /* the toolbar's home button does the same */ }
+    return false;
+  };
+  /* In the Kindle app, new stories arrive while the front page is open. Reload once they are there. */
+  window.watchStamp = function (mine) {
+    if (location.protocol !== 'file:') { return; }
+    window.gotStamp = function (latest) { if (latest !== mine) { location.reload(); } };
+    setInterval(function () {
+      var old = document.getElementById('stamp'), script = document.createElement('script');
+      if (old) { old.parentNode.removeChild(old); }
+      script.id = 'stamp';
+      script.src = 'stamp.js?' + new Date().getTime();
+      document.body.appendChild(script);
+    }, 10000);
+  };
   window.onload = function () {
     var spacer;
     view = document.getElementById('view');

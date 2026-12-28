@@ -143,13 +143,16 @@ def build(config, load, out, now):
     write("news.html", page("News", "<h1>News</h1>" + "".join(row(i, f"n{n}.html", i["source"]) for n, i in enumerate(news)), ("index.html", "")))
     write("reads.html", page("Reads", "<h1>Reads</h1>" + "".join(row(i, f"r{n}.html", i["source"]) for n, i in enumerate(reads)), ("index.html", "")))
 
+    stamp = f"{now:%Y%m%d%H%M%S}"
     home = f'<h1>{e(config["title"])}</h1><p class="date">{now:%A, %-d %B} · updated {now:%H:%M}</p>'
     home += "".join(row(i, f"n{n}.html", i["source"]) for n, i in enumerate(news[:3]))
     if reads:
         home += "<h2>Something to read</h2>" + row(reads[0], "r0.html", reads[0]["source"])
     home_bar = ('<div id="bar"><table><tr><td><a href="news.html">News</a></td><td><a href="reads.html">Reads</a></td>'
-                '<td><a href="word.html">Five Letters</a></td></tr></table></div>')
-    write("index.html", page(config["title"], home, bar=home_bar))
+                '<td><a href="word.html">Five Letters</a></td>'
+                '<td class="books"><a href="#" onclick="return openBooks()">My books</a></td></tr></table></div>')
+    write("index.html", page(config["title"], home, bar=home_bar, scripts=f'<script>watchStamp("{stamp}")</script>'))
+    write("stamp.js", f'if(window.gotStamp){{gotStamp("{stamp}")}}')
 
     guesses = set((ROOT / "guesses.txt").read_text().split())
     answers = sorted(set(w for w in (ROOT / "answers.txt").read_text().split() if len(w) == 5) & guesses)
