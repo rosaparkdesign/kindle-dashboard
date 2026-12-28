@@ -12,7 +12,23 @@ WIFI_WAIT=40   # seconds to wait for Wi-Fi after waking
 
 log() { [ -d "$HOME_DIR" ] && echo "$(date '+%Y-%m-%d %H:%M:%S') $*" >> "$LOG"; }
 active_app() { lipc-get-prop com.lab126.appmgrd activeApp 2>/dev/null; }
-show() { lipc-set-prop com.lab126.appmgrd start "app://$APP_ID" 2>/dev/null; }
+show() {
+	lipc-set-prop com.lab126.appmgrd start "app://$APP_ID" 2>/dev/null
+	fullscreen
+}
+show_library() { lipc-set-prop com.lab126.appmgrd start "app://$LIBRARY" 2>/dev/null; }
+
+# Hide the Kindle's own bars while the page is open, unless daily/TOOLBAR exists.
+# It runs from a copy, and logs elsewhere at first, so the USB drive can still be unmounted.
+FULLSCREEN=/var/local/daily-fullscreen
+fullscreen() {
+	[ -e "$HOME_DIR/TOOLBAR" ] && return
+	pidof daily-fullscreen > /dev/null && return
+	cmp -s "$HOME_DIR/fullscreen" "$FULLSCREEN" || cp "$HOME_DIR/fullscreen" "$FULLSCREEN" || return
+	chmod 755 "$FULLSCREEN"
+	"$FULLSCREEN" "$APP_ID" > /var/tmp/daily-fullscreen.log 2>&1 &
+	(sleep 15; log "full screen: $(head -n 3 /var/tmp/daily-fullscreen.log | tr '\n' ';')") > /dev/null 2>&1 &
+}
 online() { [ "$(lipc-get-prop com.lab126.wifid cmState 2>/dev/null)" = "CONNECTED" ]; }
 
 # Put the saved pages where the app reads them, and tell the Kindle about the app.

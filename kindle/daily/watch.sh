@@ -20,9 +20,19 @@ done
 log "start-up done after $tries checks, showing $(active_app)"
 update &
 
+# Waking twice within 20 seconds opens the library: a way out that needs nothing on the screen.
+last_wake=0
 lipc-wait-event -m com.lab126.powerd outOfScreenSaver | while read -r event; do
 	[ -e "$HOME_DIR/DISABLED" ] && continue
 	sleep 1
+	now=$(date +%s)
+	if [ $((now - last_wake)) -lt 20 ]; then
+		last_wake=0
+		log "woke up twice, opening the library"
+		show_library
+		continue
+	fi
+	last_wake=$now
 	front=$(active_app)
 	log "woke up, showing $front"
 	[ "$front" = "$LIBRARY" ] && show
