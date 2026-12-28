@@ -8,14 +8,16 @@ td{vertical-align:top;padding:0}
 #bar{border-top:2px solid #000;background:#fff}
 #bar td{width:33.3%;height:2.8em;vertical-align:middle;text-align:center}
 #bar a{display:block;line-height:2.8em}
-.paged #view{position:absolute;top:0;left:0;right:0;overflow:hidden}
-.paged #bar{position:absolute;left:0;right:0;bottom:0}
+.js .paged #view{position:absolute;top:0;left:0;right:0;bottom:3em;overflow:hidden}
+.js .paged #bar{position:absolute;left:0;right:0;bottom:0;height:3em;overflow:hidden}
+#mask{position:absolute;left:0;right:0;bottom:3em;height:0;background:#fff}
 h1{font-size:1.75em;line-height:1.15;font-weight:normal;margin:.65em 0 .15em}
 h2{font-size:1.2em;line-height:1.25;margin:1.3em 0 .4em}
 h3{font-size:1em;margin:1.2em 0 .3em}
 p{margin:0 0 .85em}
 blockquote{margin:0 0 .85em;padding-left:1em;border-left:3px solid #000}
-.date{border-bottom:2px solid #000;padding-bottom:.6em;margin:0}
+.date{border-bottom:2px solid #000;padding-bottom:.6em;margin:0 0 1em}
+.date + .item{margin-top:-1em}
 .item{display:block;padding:.55em 0;border-bottom:1px solid #888}
 .item b{display:block;line-height:1.3}
 .item span{display:block;font-size:.85em;line-height:1.35;margin-top:.15em}
@@ -33,4 +35,6 @@ blockquote{margin:0 0 .85em;padding-left:1em;border-left:3px solid #000}
 #keys .near{background:#bbb}
 #keys .miss{color:#aaa;border-color:#ccc}
 .key{text-align:center;font-size:.75em;margin:.5em 0 0}
-#offline .outside{display:none}
+.site{display:none}
+.offline .outside{display:none}
+.offline .site{display:block}

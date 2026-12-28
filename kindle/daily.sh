@@ -1,6 +1,6 @@
 #!/bin/sh
 # Name: The Daily Page
-# Author: News, reads and Five Letters
+# Author: News and reads
 
 URL="https://rosaparkdesign.github.io/kindle-dashboard/site.tar.gz"
 HOME_DIR="/mnt/us/daily"

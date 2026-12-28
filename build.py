@@ -1,5 +1,5 @@
 """Build the Kindle dashboard as plain static pages. Standard library only."""
-import argparse, html, json, math, shutil, sys, tarfile, urllib.request
+import argparse, html, json, math, shutil, sys, tarfile, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime
 from email.utils import parsedate_to_datetime
@@ -63,7 +63,7 @@ def shorten(text, limit):
 def parse(xml, feed):
     items = []
     for node in ET.fromstring(xml).iter("item"):
-        summary = blocks(node.findtext("description"))
+        summary = [(tag, text.removesuffix(" read article")) for tag, text in blocks(node.findtext("description"))]
         try:
             when = parsedate_to_datetime(node.findtext("pubDate") or "")
         except (TypeError, ValueError):
@@ -72,7 +72,7 @@ def parse(xml, feed):
             "title": " ".join(html.unescape(node.findtext("title") or "").split()),
             "link": (node.findtext("link") or "").strip(),
             "author": (node.findtext(CREATOR) or "").strip(),
-            "when": when, "source": feed["name"], "credit": feed.get("credit", ""),
+            "when": when, "source": feed["name"], "full_text": bool(feed.get("full_text")), "credit": feed.get("credit", ""),
             "summary": shorten(" ".join(t for _, t in summary), 220),
             "body": blocks(node.findtext(CONTENT)) if feed.get("full_text") else summary,
         })
@@ -107,10 +107,11 @@ def page(title, body, up=None, scripts="", bar=""):
         bar = (f'<div id="bar"><table><tr><td><a id="back" data-up="{e(up[1])}" href="{up[0]}" onclick="return turn(-1)">{e(up[1])}</a></td>'
                '<td><a href="index.html">Home</a></td>'
                '<td><a id="where" href="#" onclick="return turn(1)">Next &rsaquo;</a></td></tr></table></div>')
+    paged = ' class="paged"' if bar else ""
     return ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            f'<title>{e(title)}</title><link rel="stylesheet" href="style.css"></head><body>'
-            f'<div id="view">{body}</div>{bar}<script src="app.js"></script>{scripts}</body></html>')
+            f'<title>{e(title)}</title><link rel="stylesheet" href="style.css"><script src="head.js"></script></head><body{paged}>'
+            f'<div id="view">{body}</div><div id="mask"></div>{bar}<script src="app.js"></script>{scripts}</body></html>')
 
 
 def row(item, href, note):
@@ -133,12 +134,14 @@ def build(config, load, out, now):
             byline = " · ".join(x for x in (item["source"], item["author"], item["when"] and f'{item["when"]:%-d %B}') if x)
             body = "".join(f"<{tag}>{e(text)}</{tag}>" for tag, text in item["body"])
             link = item["link"] if item["link"].startswith(("https://", "http://")) else ""
-            more = f'<p class="outside"><a href="{e(link)}"><u>Open the original page</u></a></p>' if link else ""
+            host = urllib.parse.urlsplit(link).netloc.removeprefix("www.")
+            excerpt = "" if item["full_text"] else "This is only the opening. "
+            more = f'<p class="site">{excerpt}The original is at {e(host)}.</p><p class="outside">{excerpt}<a href="{e(link)}"><u>Open the original page</u></a></p>' if link else ""
             credit = f'<p>{e(item["credit"])}</p>' if item["credit"] else ""
-            write(f"{prefix}{number}.html", page(item["title"], f'<h1>{e(item["title"])}</h1><p class="date">{e(byline)}</p><br>{body}{credit}{more}', up))
+            write(f"{prefix}{number}.html", page(item["title"], f'<h1>{e(item["title"])}</h1><p class="date">{e(byline)}</p>{body}{credit}{more}', up))
 
-    write("news.html", page("News", "<h1>News</h1>" + "".join(row(i, f"n{n}.html", i["source"]) for n, i in enumerate(news)), ("index.html", "Home")))
-    write("reads.html", page("Reads", "<h1>Reads</h1>" + "".join(row(i, f"r{n}.html", i["source"]) for n, i in enumerate(reads)), ("index.html", "Home")))
+    write("news.html", page("News", "<h1>News</h1>" + "".join(row(i, f"n{n}.html", i["source"]) for n, i in enumerate(news)), ("index.html", "")))
+    write("reads.html", page("Reads", "<h1>Reads</h1>" + "".join(row(i, f"r{n}.html", i["source"]) for n, i in enumerate(reads)), ("index.html", "")))
 
     home = f'<h1>{e(config["title"])}</h1><p class="date">{now:%A, %-d %B} · updated {now:%H:%M}</p>'
     home += "".join(row(i, f"n{n}.html", i["source"]) for n, i in enumerate(news[:3]))
