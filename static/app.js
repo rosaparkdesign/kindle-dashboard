@@ -40,6 +40,7 @@
     if (doc.id === 'news') { doc.style.fontSize = Math.floor((height - doc.firstChild.offsetHeight) / ROWS) + 'px'; }
     if (GAMES[doc.id]) { GAMES[doc.id].fit(height); }
     if (doc.id === 'home') { doc.firstChild.style.height = height + 'px'; }
+    if (doc.id === 'settings') { fitSettings(height); }
     measure();
   }
   function beside(by) {
@@ -54,7 +55,7 @@
     again = doc && doc.id === name;
     if (doc) { pages[doc.id] = page; doc.style.display = 'none'; }
     doc = el(name);
-    tab = doc.className.indexOf('article') > 0 ? 'reads' : GAMES[name] ? 'word' : name === 'home' ? name : 'news';
+    tab = doc.className.indexOf('article') > 0 ? 'reads' : GAMES[name] ? 'word' : name === 'home' || name === 'settings' ? name : 'news';
     if (tab === 'reads') { article = name; }
     document.body.className = doc.className.indexOf('fromnews') > 0 ? 'story' : tab;
     el('tab-news').className = tab === 'news' ? 'on' : '';
@@ -62,6 +63,7 @@
     el('tab-word').className = tab === 'word' ? 'on' : '';
     if (GAMES[name]) { GAMES[name].show(); }
     if (name === 'home') { showHome(); }
+    if (name === 'settings') { showSettings(); }
     doc.style.display = 'block';
     lay();
     /* Lists and articles reopen where you left them; tapping the tab you are on starts over. */
@@ -103,9 +105,9 @@
   }
   function listen() {
     var x, y;
-    /* First of all: the top edge leads home from anywhere. Only the Back label keeps its own tap. */
+    /* First of all: the top edge leads home from anywhere. Only the Back and Settings labels keep their own taps. */
     document.addEventListener('click', function (e) {
-      if (e.clientY >= EDGE || now() - swiped < 600 || e.target.parentNode === el('top')) { return; }
+      if (e.clientY >= EDGE || now() - swiped < 600 || e.target.parentNode === el('top') || e.target === el('gear')) { return; }
       e.preventDefault();
       e.stopPropagation();
       if (doc.id !== 'home') { go('home'); }

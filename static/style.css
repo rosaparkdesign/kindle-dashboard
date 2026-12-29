@@ -57,6 +57,17 @@ blockquote{margin:0 0 .85em;padding-left:1em;border-left:2px solid #000}
 /* Room for three lines, so the greeting and drawing stay put when the fact changes. */
 #fact{width:19em;min-height:4.05em;margin:0 auto;font-size:1.05em;color:#444}
 
+/* Settings: the word at the top right of the home page, and a page of large rows. settings.js sets their height. */
+#gear{display:none;position:absolute;top:0;right:0;width:210px;height:96px;line-height:92px;padding-right:1.3em;text-align:right;color:#999;cursor:pointer;z-index:1;-webkit-box-sizing:border-box;box-sizing:border-box}
+.home #gear.on{display:block}
+.set{overflow:hidden;font-size:1.15em}
+.set b{float:left;font-weight:normal}
+.set a{display:block;height:100%;cursor:pointer}
+.set span{float:right;color:#666}
+#set-light a{float:right;width:84px;text-align:center;font-size:1.6em}
+#set-light a:first-of-type{margin-right:-24px}
+#set-light span{width:1.6em;text-align:center}
+
 /* Five Letters: square tiles as big as the screen allows; game.js shrinks the em if they don't fit. */
 #word{position:relative}
 #mood{position:absolute;right:-22px;top:.4em;width:112px}

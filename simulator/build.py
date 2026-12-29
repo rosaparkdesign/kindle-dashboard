@@ -24,6 +24,23 @@ window.kindle = { messaging: { sendMessage: function () {
   document.getElementById('news').innerHTML = '<p style="font-size:28px;padding-top:40px">Your Kindle library opens here.</p>';
   go('news');
 } } };
+// A pretend Kindle for the settings page. Nothing here touches a real device.
+window.DEVICE = (function () {
+  var now = { airplane: false, wifi: 'Home Wi-Fi', light: 12, battery: 83 };
+  return {
+    can: ['airplane', 'wifi', 'light', 'battery', 'refresh', 'browser', 'settings', 'restart'],
+    read: function (done) { done({ airplane: now.airplane, wifi: now.airplane ? '' : now.wifi, light: now.light, battery: now.battery }); },
+    airplane: function (on) { now.airplane = on; },
+    light: function (level) { now.light = level; },
+    refresh: function () {},
+    restart: function () { location.reload(); },
+    open: function (name) {
+      document.getElementById('news').innerHTML = '<p style="font-size:28px;padding-top:40px">The Kindle\u2019s own ' +
+        { wifi: 'Wi-Fi screen', browser: 'web browser', settings: 'settings' }[name] + ' opens here.</p>';
+      go('news');
+    }
+  };
+}());
 // A trackpad swipe or mouse wheel counts as one swipe on the Kindle.
 var sumX = 0, sumY = 0, spent = false, quiet;
 window.addEventListener('wheel', function (e) {

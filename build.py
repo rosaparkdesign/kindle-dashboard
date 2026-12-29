@@ -131,6 +131,18 @@ TABS = (("news", "News", "return go('news')"), ("reads", "Articles", "return go(
 GAMES = (("word", "Five letters"), ("pairs", "Memory pairs"), ("mines", "Minesweeper"))
 
 
+# On the Kindle, static/device.js says which of these work; settings.js hides the rest.
+SETTINGS = (("airplane", "Airplane Mode"), ("wifi", "Wi-Fi"), ("light", "Brightness"), ("battery", "Battery"),
+            ("refresh", "Get the latest stories"), ("browser", "Web browser"), ("settings", "All Kindle settings"), ("restart", "Restart"))
+
+
+def setting(name, label):
+    if name == "light":
+        return (f'<div class="set" id="set-light"><b>{label}</b><a onclick="return setLight(1)">+</a><span></span>'
+                '<a onclick="return setLight(-1)">−</a></div>')
+    return f'<div class="set" id="set-{name}"><a onclick="return setting(\'{name}\')"><b>{label}</b><span></span></a></div>'
+
+
 def row(item, name):
     return (f'<a class="item" href="#{name}" onclick="return go(this.hash.slice(1))">'
             f'<b>{e(shorten(item["title"], 98))}</b><span>{e(item["topic"])} · {e(item["source"])}</span></a>')
@@ -210,7 +222,8 @@ def build(config, load, out, now):
             + f'<div class="doc" id="word">{game}</div>'
             + '<div class="doc play" id="pairs"><p class="note"></p><table class="board"></table><p class="keys"></p></div>'
             + '<div class="doc play" id="mines"><p class="note"></p><table class="board"></table><p class="keys"></p></div>'
-            + f'<div class="doc" id="games">{choices}</div>')
+            + f'<div class="doc" id="games">{choices}</div>'
+            + '<div class="doc" id="settings"><div class="head"><img src="settings.png" alt=""><h1>Settings</h1></div>' + "".join(setting(*s) for s in SETTINGS) + "</div>")
     stamp = f"{now:%Y%m%d%H%M%S}"
     nav = "".join(f'<td class="{name}"><a id="tab-{name}" onclick="{action}">{label}</a></td>' for name, label, action in TABS)
     write("index.html",
@@ -218,10 +231,13 @@ def build(config, load, out, now):
           '<meta name="viewport" content="width=device-width, initial-scale=1">'
           f'<title>{e(config["title"])}</title><link rel="stylesheet" href="style.css"><script src="head.js"></script></head><body>'
           '<div id="top"><a href="#" onclick="return go(\'news\')">Back</a></div>'
+          '<a id="gear" onclick="return go(\'settings\')">Settings</a>'
           f'<div id="view">{docs}</div><div id="mask"></div>'
           f'<div id="bar"><table><tr>{nav}</tr></table></div>'
           '<script src="private.js"></script><script>placePrivate()</script>'
-          '<script src="words.js"></script><script src="game.js"></script><script src="pairs.js"></script><script src="mines.js"></script><script src="facts.js"></script><script src="home.js"></script><script src="app.js"></script>'
+          '<script src="words.js"></script><script src="game.js"></script><script src="pairs.js"></script><script src="mines.js"></script><script src="facts.js"></script><script src="home.js"></script>'
+          + ('<script src="device.js"></script>' if (ROOT / "static/device.js").exists() else "") +
+          '<script src="settings.js"></script><script src="app.js"></script>'
           f'<script>watchStamp("{stamp}")</script></body></html>')
     # The Kindle checks for this file before it accepts an update.
     write("word.html", '<!DOCTYPE html><title>Moved</title><script>location.replace("index.html")</script>')
