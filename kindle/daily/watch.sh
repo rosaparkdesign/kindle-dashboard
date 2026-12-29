@@ -35,6 +35,10 @@ lipc-wait-event -m com.lab126.powerd outOfScreenSaver | while read -r event; do
 	last_wake=$now
 	front=$(active_app)
 	log "woke up, showing $front"
-	[ "$front" = "$LIBRARY" ] && show
+	if [ "$front" = "$LIBRARY" ]; then
+		show
+		sleep 3
+		log "opened on waking, now showing $(active_app)"
+	fi
 	update &
 done
