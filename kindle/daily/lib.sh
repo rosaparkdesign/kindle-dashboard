@@ -123,6 +123,33 @@ js_text() { # Make a feed safe inside a JavaScript string, and leave out attribu
 	tr '\n\r\t' '   ' | tr -d '\000-\010\013\014\016-\037' | sed -e 's/<\/item>/&\n/g' -e 's/<\/entry>/&\n/g' | head -n $(($1 + 3)) |
 		sed -e 's/<\([a-zA-Z][a-zA-Z0-9]*\) [^<>]*>/<\1>/g' | js_escape
 }
+# The same for a news feed, of which the page needs no article text, only headlines, summaries and pictures.
+# Picture addresses become <photo>address</photo>. Of the article, the first picture stays, with its caption for the credit.
+news_text() {
+	tr '\n\r\t' '   ' | tr -d '\000-\010\013\014\016-\037' | sed -e 's/<\/item>/&\n/g' -e 's/<\/entry>/&\n/g' | head -n $(($1 + 3)) |
+		awk '
+		function picture(text,   tag, from, end) {
+			if (index(text, "&lt;img ")) gsub(/&amp;/, "\\&", text) # this feed escapes its markup
+			gsub(/&lt;/, "<", text); gsub(/&gt;/, ">", text); gsub(/&quot;/, "\"", text)
+			while (match(text, /<img [^<>]*>/)) {
+				tag = substr(text, RSTART, RLENGTH); text = substr(text, RSTART + RLENGTH)
+				if (!match(tag, / src="https:[^"]*"/)) continue
+				tag = "<photo>" substr(tag, RSTART + 6, RLENGTH - 7) "</photo>"
+				from = substr(text, 1, 1500); end = index(from, "</figcaption>")
+				return end && !index(substr(from, 1, end), "<img ") ? tag substr(from, 1, end + 12) : tag
+			}
+			return ""
+		}
+		{
+			if (i = index($0, "<content")) { # the whole article, up to its last closing tag
+				rest = substr($0, i); end = 0
+				while (j = index(substr(rest, end + 1), "</content")) end += j
+				if (end) $0 = substr($0, 1, i - 1) picture(substr(rest, 1, end - 1)) substr(rest, end + index(substr(rest, end), ">"))
+			}
+			print
+		}' | sed -e 's/<\(media:content\|media:thumbnail\|enclosure\|img\) \([^<>]* \)*\(url\|src\)="\(https:[^"<>]*\)"[^<>]*>/<photo>\4<\/photo>/g' \
+		-e 's/<\([a-zA-Z][a-zA-Z0-9]*\) [^<>]*>/<\1>/g' | js_escape
+}
 js_escape() {
 	tr -d '\000-\010\013\014\016-\037' | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' \
 		-e "s/$(printf '\342\200\250')/ /g" -e "s/$(printf '\342\200\251')/ /g" | tr -d '\n'
@@ -176,34 +203,94 @@ fetch_pages() {
 	done
 	rm -f /tmp/daily.part
 }
+# Photos for the front page. $1 lists them, one "file|address" a line. Each is fetched once and kept while it is listed.
+fetch_photos() {
+	kept=" "
+	while IFS='|' read -r file address; do
+		case "$file" in photo-*.jpg | photo-*.png) ;; *) continue ;; esac
+		case "$file" in *[!a-z0-9.-]*) continue ;; esac
+		case "$address" in https://*) ;; *) continue ;; esac
+		kept="$kept$file "
+		if [ ! -s "$TARGET/$file" ]; then
+			[ "$(df -k /var/local | tail -n 1 | awk '{ print $(NF - 2) }')" -gt 10000 ] || { log "no room for photos"; break; }
+			rm -f /tmp/daily.photo
+			if curl -fsSL -m 25 --max-filesize 1500000 -o /tmp/daily.photo "$address" 2>> "$LOG" && [ "$(wc -c < /tmp/daily.photo)" -le 1500000 ] && real_photo /tmp/daily.photo; then
+				cp /tmp/daily.photo "$TARGET/$file.new" && mv "$TARGET/$file.new" "$TARGET/$file"
+			else
+				log "no usable photo at $address"
+			fi
+		fi
+		[ -s "$TARGET/$file" ] && printf 'gotPhoto("%s");\n' "$file" >> /tmp/daily.mine
+	done < "$1"
+	for saved in "$TARGET"/photo-*; do
+		case "$kept" in *" ${saved##*/} "*) ;; *) rm -f "$TARGET/${saved##*/}" ;; esac
+	done
+	rm -f /tmp/daily.photo
+}
+real_photo() { # a JPEG or PNG by its first bytes, whatever its name says
+	printf '\377\330\377' > /tmp/daily.jpeg-start
+	printf '\211PNG\r\n\032\n' > /tmp/daily.png-start
+	head -c 3 "$1" | cmp -s - /tmp/daily.jpeg-start || head -c 8 "$1" | cmp -s - /tmp/daily.png-start
+}
+# $1: feeds, $2: stories, $3: photos. Once the page has chosen its own front page (pick in serve.sh), that replaces the last two.
+# News feeds go to feeds.js, for the page to choose from. fresh.js tells it when they hold other stories.
+NEWS_FRESH_FOR=600
+PICKED="$PRIVATE_DIR/picked"
 fetch_private() {
 	mkdir -p "$PRIVATE_DIR"
 	: > /tmp/daily.mine
+	: > /tmp/daily.feeds
+	pages="$2"
+	photos="$3"
+	if [ -s "$PICKED/choice.js" ]; then
+		cat "$PICKED/choice.js" >> /tmp/daily.mine
+		pages="$PICKED/pages.txt"
+		photos="$PICKED/photos.txt"
+	fi
 	while IFS='|' read -r kind name count address; do
 		case "$kind" in news | reads) ;; *) continue ;; esac
 		case "$count" in '' | *[!0-9]*) continue ;; esac
 		case "$address" in https://*) ;; *) continue ;; esac
 		saved="$PRIVATE_DIR/$(echo "$address" | tr -c 'A-Za-z0-9\n' '_').js"
-		age=$PRIVATE_FRESH_FOR
+		into=/tmp/daily.mine
+		old=$PRIVATE_FRESH_FOR
+		[ "$kind" = "news" ] && { saved="${saved%.js}.news.js"; into=/tmp/daily.feeds; old=$NEWS_FRESH_FOR; }
+		age=$old
 		[ -s "$saved" ] && age=$(($(date +%s) - $(date -r "$saved" +%s)))
-		if [ $age -ge $PRIVATE_FRESH_FOR ] || [ $age -lt 0 ]; then
+		if [ $age -ge $old ] || [ $age -lt 0 ]; then
 			if curl -fsSL -m 25 --max-filesize 4000000 -o /tmp/daily.feed "$address" 2>> "$LOG" && grep -q -e '<item' -e '<entry' /tmp/daily.feed; then
 				{
 					printf 'gotFeed("%s","%s",%s,"' "$kind" "$(printf '%s' "$name" | tr -d '"\\')" "$count"
-					js_text "$count" < /tmp/daily.feed
-					printf '");\n'
-				} > /tmp/daily.one && cp /tmp/daily.one "$saved" && log "fetched $name"
+					if [ "$kind" = "news" ]; then
+						news_text "$count" < /tmp/daily.feed
+						printf '","%s");\n' "$(printf '%s' "$address" | tr -d '"\\')"
+					else
+						js_text "$count" < /tmp/daily.feed
+						printf '");\n'
+					fi
+				} > /tmp/daily.one && cp /tmp/daily.one "$saved" && { [ "$kind" = "news" ] || log "fetched $name"; }
 			else
 				log "could not fetch $name, keeping what was saved"
 			fi
 		fi
-		[ -s "$saved" ] && cat "$saved" >> /tmp/daily.mine
+		[ -s "$saved" ] && cat "$saved" >> $into
 	done < "$1"
-	[ -f "$2" ] && fetch_pages "$2"
+	[ -f "$pages" ] && fetch_pages "$pages"
+	[ -f "$photos" ] && fetch_photos "$photos"
+	if [ -s /tmp/daily.feeds ]; then
+		cp /tmp/daily.feeds "$TARGET/feeds.new" && mv "$TARGET/feeds.new" "$TARGET/feeds.js"
+		# Feeds say when they were made, so only the addresses of their stories count.
+		echo "if(window.gotFresh){gotFresh(\"$(tr '<' '\n' < /tmp/daily.feeds | grep -e '^link>h' -e '^id>' -e '^guid>' | sort -u | md5sum | cut -c1-32)\")}" > "$TARGET/fresh.new" &&
+			mv "$TARGET/fresh.new" "$TARGET/fresh.js"
+	fi
 	cp /tmp/daily.mine "$PRIVATE_DIR/mine.js"
 	cp /tmp/daily.mine "$TARGET/mine.js"
-	rm -f /tmp/daily.feed /tmp/daily.one /tmp/daily.mine
+	rm -f /tmp/daily.feed /tmp/daily.feeds /tmp/daily.one /tmp/daily.mine
 }
+
+# What the page has now, to see whether an update brought anything.
+edition() { cat "$TARGET/stamp.js" "$TARGET/fresh.js" 2>/dev/null; }
+RESULT=/var/tmp/daily.result # new, same or failed, for the page's refresh button
 
 # Fetch new stories without getting in the way. The open page notices stamp.js and reloads itself.
 update() {
@@ -213,6 +300,8 @@ update() {
 	# One update at a time; a lock older than ten minutes was left behind.
 	[ -d /tmp/daily.lock ] && [ $((now - $(date -r /tmp/daily.lock +%s))) -gt 600 ] && rmdir /tmp/daily.lock
 	mkdir /tmp/daily.lock 2>/dev/null || return 0
+	before_update=$(edition)
+	result=failed
 	waited=0
 	while ! online && [ $waited -lt $WIFI_WAIT ]; do sleep 2; waited=$((waited + 2)); done
 	if ! online; then
@@ -232,16 +321,18 @@ update() {
 			rm -rf /mnt/us/daily/site.old
 			mkdir -p "$TARGET"
 			mv "$new/stamp.js" /tmp/daily.stamp
-			[ -f "$new/private.txt" ] && fetch_private "$new/private.txt" "$new/pages.txt"
+			[ -f "$new/private.txt" ] && fetch_private "$new/private.txt" "$new/pages.txt" "$new/photos.txt"
 			cp "$new"/* "$TARGET/" && cp /tmp/daily.stamp "$TARGET/stamp.js" # last, so the rest is ready
 			date +%s > /var/tmp/daily.updated
 			case "$(lipc-get-prop com.lab126.powerd state 2>/dev/null)" in *creen*aver*) ;; *) set_sleep ;; esac # not while one is showing
 			log "updated"
+			[ "$(edition)" = "$before_update" ] && result=same || result=new
 		else
 			log "download failed, keeping saved pages"
 		fi
 		rm -rf "$new" /tmp/daily.tar.gz /tmp/daily.stamp
 	fi
+	echo $result > $RESULT
 	rmdir /tmp/daily.lock
 }
 

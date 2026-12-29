@@ -35,8 +35,20 @@
   }
   window.gotKey = function (key, port) {
     function call(lines, done) { ask(port, key, lines, done); }
+    /* Start something that takes long, then ask how it went until it is over, for five minutes at most. */
+    function wait(lines, done) {
+      var tries = 0;
+      function look() {
+        call(['result'], function (how) {
+          if (how && how !== 'busy') { done(how); }
+          else if ((tries += 1) < 100) { setTimeout(look, 3000); }
+          else { done('failed'); }
+        });
+      }
+      call(lines, function (how) { if (how === 'ok') { setTimeout(look, 3000); } else { done('failed'); } });
+    }
     window.DEVICE = {
-      can: ['airplane', 'wifi', 'networks', 'light', 'battery', 'refresh', 'restart', 'books'],
+      can: ['airplane', 'wifi', 'networks', 'light', 'battery', 'refresh', 'restart', 'books', 'pick'],
       read: function (done) {
         call(['state'], function (now) {
           var out = {};
@@ -50,7 +62,14 @@
       },
       airplane: function (on) { call(['airplane', on ? 1 : 0]); },
       light: function (level) { call(['light', Math.max(0, Math.min(24, Math.round(level)))]); },
-      refresh: function () { call(['refresh']); },
+      refresh: function (done) { wait(['refresh'], done || function () {}); },
+      pick: function (choice, done) {
+        var lines = ['pick'], i;
+        for (i = 0; i < choice.pages.length; i++) { lines.push('S ' + choice.pages[i].replace(/[\r\n]+/g, '')); }
+        for (i = 0; i < choice.photos.length; i++) { lines.push('P ' + choice.photos[i].replace(/[\r\n]+/g, '')); }
+        lines.push('D ' + JSON.stringify(String(choice.data)).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029'));
+        wait(lines, done);
+      },
       restart: function () { call(['restart']); },
       networks: function (done) { call(['networks'], done); },
       join: function (name, password, done) { call(['join', name, password], function (how) { done(how || 'failed'); }); },
