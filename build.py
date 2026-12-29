@@ -1,7 +1,7 @@
 """Build the Kindle dashboard as plain static pages. Standard library only."""
 import argparse, html, json, math, shutil, sys, tarfile, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
-from datetime import datetime
+from datetime import datetime, timedelta
 from email.utils import format_datetime, parsedate_to_datetime
 from html.parser import HTMLParser
 from pathlib import Path
@@ -151,6 +151,10 @@ def story(item, name, kind):
     link = item["link"] if item["link"].startswith(("https://", "http://")) else ""
     host = urllib.parse.urlsplit(link).netloc.removeprefix("www.")
     excerpt = "" if item["full_text"] else "This is only the opening. "
+    if item.get("paragraphs"):  # private.js keeps these above the full story
+        body = "".join(f'<p class="sum">{e(text)}</p>' for text in item["paragraphs"])
+        body += f'<p class="sum by">Summary by Claude, from the {e(item["source"])} story{item["when"] and f" of {item['when']:%-d %B}" or ""}.</p>'
+        excerpt = ""
     more = (f'<p class="site">{excerpt}The original is at {e(host)}.</p>'
             f'<p class="outside">{excerpt}<a href="{e(link)}"><u>Open the original page</u></a></p>') if link else ""
     credit = f'<p>{e(item["credit"])}</p>' if item["credit"] else ""
@@ -158,10 +162,33 @@ def story(item, name, kind):
             f'<p class="date">{e(byline)}</p>{body}{credit}{more}<img class="end" src="end.png" alt=""></div>')
 
 
+def pick_news(config, load, now):
+    feeds = [feed for feed in config["news"] if not feed.get("private")]
+    topics = list(dict.fromkeys(feed["topic"] for feed in feeds))
+    found = [(t, gather([f for f in feeds if f["topic"] == t], load)) for t in topics]
+    for item in (i for _, lists in found for items in lists for i in items):
+        # Publishers who ask AI tools to stay out, and their pieces reprinted elsewhere.
+        item["no_summary"] = any(name in item["source"] + " " + item["author"] for name in config["no_summary"])
+    return choose(found, now)
+
+
+def saved_edition(now):
+    """The morning or evening edition from edition.py. Once it is old, the hourly choice takes over again."""
+    try:
+        edition = json.loads((ROOT / "edition.json").read_text(encoding="utf-8"))
+        if now - datetime.fromisoformat(edition["made"]) > timedelta(hours=16):
+            return []
+        return [{**s, "when": s["when"] and datetime.fromisoformat(s["when"]), "full_text": False, "credit": "",
+                 "body": [("p", shorten(s["summary"], 400))]} for s in edition["stories"]]
+    except (OSError, ValueError, KeyError) as error:
+        print(f"No edition: {error}", file=sys.stderr)
+        return []
+
+
 def build(config, load, out, now):
     public = {kind: [feed for feed in config[kind] if not feed.get("private")] for kind in ("news", "reads")}
-    topics = list(dict.fromkeys(feed["topic"] for feed in public["news"]))
-    news = choose([(t, gather([f for f in public["news"] if f["topic"] == t], load)) for t in topics], now)
+    news = saved_edition(now) if load is fetch else []
+    news = news or pick_news(config, load, now)
     reads = collect(public["reads"], load)
     if (public["news"] or public["reads"]) and not news and not reads:
         raise SystemExit("Every feed failed; leaving the published pages alone.")

@@ -145,8 +145,9 @@
     if (size(body) < 600) { return; }
     for (node = doc.firstChild; node; node = next) {
       next = node.nextSibling;
-      if (node.nodeName !== 'H1' && node.className !== 'date' && node.className !== 'end') { doc.removeChild(node); }
+      if (node.nodeName !== 'H1' && node.className !== 'date' && node.className !== 'end' && !/^sum\b/.test(node.className)) { doc.removeChild(node); }
     }
+    if (all(doc, 'sum').length) { doc.insertBefore(make('h2', '', 'The full story'), all(doc, 'end')[0]); }
     addBlocks(doc, body, all(doc, 'end')[0]);
   }
   /* Put them among the stories already on the page. Two private articles go before each public one. */

@@ -22,6 +22,7 @@
     {"topic": "Climate", "name": "Grist", "url": "https://grist.org/feed/"},
     {"topic": "Climate", "name": "The Conversation", "url": "https://theconversation.com/us/environment/articles.atom"}
   ],
+  "no_summary": ["The Conversation", "Stateline"],
   "pages": {
     "PBS News": {"start": "<div class=\"body-text\">", "end": "<aside class=\"post__aside"},
     "The Conversation": {"start": "itemprop=\"articleBody\">", "end": "<div class=\"grid-ten grid-prepend-two large-grid-nine grid-last content-topics"}

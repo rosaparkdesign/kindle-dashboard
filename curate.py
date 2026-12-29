@@ -66,6 +66,7 @@ def choose(topics, now):
                 if label in LIGHT and any(h["title"] != item["title"] and same(about[item["title"]], about[h["title"]]) for h in hard):
                     continue
                 score = -0.1 * place - 0.8 * preference - (1.5 if number < 3 else 0.7) * age - (1.5 if MINOR.search(item["title"]) else 0)
+                score -= 3 if item["no_summary"] else 0
                 score -= 0.8 * used.count(item["source"])
                 if number < 3:
                     sources, stories = coverage(item)
