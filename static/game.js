@@ -1,12 +1,8 @@
-/* ES5 only. Six tries at a five-letter word; the daily word follows the Kindle's own date. */
+/* ES5 only. Six tries at a five-letter word. A finished game makes way for a new word the next time the game is opened. */
 (function () {
   var ROWS = ['qwertyuiop', 'asdfghjkl', '<zxcvbnm>'];
-  var answer, tries, current, done, daily, day, saveKey;
+  var answer, number, tries, current, done;
   function el(id) { return document.getElementById(id); }
-  function today() {
-    var d = new Date();
-    return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
-  }
   function known(word) { return (' ' + GUESSES + ' ').indexOf(' ' + word + ' ') >= 0; }
   function score(word) {
     var out = [], left = {}, i, c;
@@ -55,16 +51,25 @@
     mood(won ? 'happy' : 'sad');
     say(won ? 'Solved in ' + tries.length + '!' : 'The word was ' + answer.toUpperCase() + '.');
   }
-  function begin(isDaily) {
-    daily = isDaily; day = today(); saveKey = 'word' + day; tries = []; current = ''; done = false;
-    /* 7 shares no factor with the list length (checked by build.py), so every word comes up once. */
-    answer = ANSWERS[isDaily ? (day * 7) % ANSWERS.length : Math.floor(Math.random() * ANSWERS.length)];
+  /* The Kindle keeps the word's number and the tries, so an unfinished game is still there tomorrow. */
+  function save() { try { localStorage.game = number + ':' + tries.join(','); } catch (e) { /* it just isn't kept */ } }
+  function saved() {
+    var parts;
+    try { parts = /^(\d+):([a-z,]*)$/.exec(localStorage.game || ''); } catch (e) { parts = null; }
+    return parts && { number: +parts[1], tries: parts[2] ? parts[2].split(',') : [] };
+  }
+  function begin(which, already) {
+    number = which; tries = already; current = ''; done = false;
+    /* 7 shares no factor with the list length (checked by build.py), so every word comes up before any repeats. */
+    answer = ANSWERS[(number * 7) % ANSWERS.length];
     mood('think');
-    say(isDaily ? 'Today\'s word' : 'Practice word');
-    if (isDaily) {
-      try { if (localStorage[saveKey]) { tries = localStorage[saveKey].split(','); finish(); } } catch (e) { tries = []; }
-    }
-    draw();
+    say('');
+    if (tries.length) { finish(); }
+  }
+  function next() {
+    var last = number === undefined ? saved() : { number: number };
+    begin(last ? (last.number + 1) % ANSWERS.length : Math.floor(Math.random() * ANSWERS.length), []);
+    save();
   }
   window.press = function (key) {
     if (done) { return false; }
@@ -73,15 +78,20 @@
       if (current.length < 5) { say('Five letters needed'); return false; }
       if (!known(current)) { say('Not in the word list'); return false; }
       tries.push(current); current = ''; say('');
-      if (daily) { try { localStorage[saveKey] = tries.join(','); } catch (e) { /* progress just isn't kept */ } }
+      save();
       finish();
     } else if (current.length < 5) { current += key; }
     draw();
     return false;
   };
-  window.practice = function () { begin(false); return false; };
-  /* Called each time the game comes up. A day-old word makes way for today's. */
-  window.showGame = function () { if (!answer || (daily && day !== today())) { begin(true); } };
+  window.another = function () { next(); draw(); return false; };
+  /* Called each time the game is opened. */
+  window.showGame = function () {
+    var last = number === undefined && saved();
+    if (last) { begin(last.number, last.tries); }
+    if (number === undefined || done) { next(); }
+    draw();
+  };
   /* Shrink the game until it fits; also called when the screen changes height. */
   window.fitGame = function () {
     var game = el('word'), room = el('view').clientHeight - 24, size = 100;
