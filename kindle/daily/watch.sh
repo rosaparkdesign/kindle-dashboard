@@ -8,6 +8,7 @@ start_helper
 # Open at once. The library also opens itself around now, so go back to the page until it has stayed for 10 seconds.
 show
 install_app || log "no saved pages yet"
+set_sleep
 steady=0
 tries=0
 while [ $steady -lt 10 ] && [ $tries -lt 90 ]; do
