@@ -85,6 +85,10 @@ case "$1" in
 		) < /dev/null > /dev/null 2>&1 &
 		echo '"ok"'
 		;;
+	note) # a line for the log, such as how long the page took
+		read -r line
+		log "page: $(printf '%s' "$line" | tr -cd 'A-Za-z0-9 .,:-' | cut -c1-120)"
+		;;
 	restart)
 		log "asked to restart"
 		echo '"ok"'

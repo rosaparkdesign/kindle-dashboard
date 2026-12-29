@@ -70,6 +70,7 @@
         lines.push('D ' + JSON.stringify(String(choice.data)).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029'));
         wait(lines, done);
       },
+      note: function (text) { call(['note', String(text).replace(/[\r\n]+/g, ' ')]); },
       restart: function () { call(['restart']); },
       networks: function (done) { call(['networks'], done); },
       join: function (name, password, done) { call(['join', name, password], function (how) { done(how || 'failed'); }); },
