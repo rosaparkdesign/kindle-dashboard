@@ -29,6 +29,30 @@ fullscreen() {
 	"$FULLSCREEN" "$APP_ID" > /var/tmp/daily-fullscreen.log 2>&1 &
 	(sleep 15; log "full screen: $(head -n 3 /var/tmp/daily-fullscreen.log | tr '\n' ';')") > /dev/null 2>&1 &
 }
+
+# The helper program that lets the page read and change settings. It only answers on the Kindle itself, and only with the key in key.js.
+HELPER=/var/local/daily-helper
+HELPER_PORT=8377
+helper_answers() { curl -s -m 10 --noproxy 127.0.0.1 --data-binary "$(printf '%s\nstate' "$1")" "http://127.0.0.1:$HELPER_PORT/" | grep -q wireless; }
+start_helper() {
+	pkill -f "$HELPER" 2>/dev/null
+	sleep 1
+	cp "$HOME_DIR/serve.sh" /var/tmp/daily-serve.sh && cp "$HOME_DIR/helper" "$HELPER" && chmod 755 "$HELPER" || { log "helper: missing"; return 1; }
+	mkdir -p "$TARGET"
+	key=$(sed -n 's/.*gotKey("\([0-9a-f]*\)".*/\1/p' "$TARGET/key.js" 2>/dev/null)
+	if [ ${#key} -ne 32 ]; then
+		key=$(head -c 64 /dev/urandom | md5sum | cut -c1-32)
+		echo "if(window.gotKey){gotKey(\"$key\",$HELPER_PORT)}" > "$TARGET/key.js"
+	fi
+	DAILY_KEY=$key "$HELPER" $HELPER_PORT /var/tmp/daily-serve.sh > /var/tmp/daily-helper.log 2>&1 < /dev/null &
+	(
+		sleep 5
+		if helper_answers "$key"; then log "helper: works"; exit; fi
+		# The Kindle's firewall may be in the way. This only allows the Kindle to talk to itself.
+		iptables -I INPUT -i lo -j ACCEPT 2>/dev/null
+		if helper_answers "$key"; then log "helper: works, after allowing it"; else log "helper: no answer; $(head -n 2 /var/tmp/daily-helper.log | tr '\n' ';')"; fi
+	) > /dev/null 2>&1 &
+}
 online() { [ "$(lipc-get-prop com.lab126.wifid cmState 2>/dev/null)" = "CONNECTED" ]; }
 
 # Put the saved pages where the app reads them, and tell the Kindle about the app.
@@ -183,6 +207,8 @@ update() {
 CONF=/etc/upstart/daily-page.conf
 set_startup() {
 	if [ -e "$HOME_DIR/DISABLED" ]; then
+		pkill -f "$HELPER" 2>/dev/null
+		rm -f /var/local/mesquite/daily/key.js # so the page doesn't offer what can't work
 		[ -f "$CONF" ] || return 0
 		initctl stop daily-page > /dev/null 2>&1
 		mount -o remount,rw / && rm -f /etc/upstart/daily-page.conf
@@ -204,7 +230,8 @@ set_startup() {
 	fi
 	# Start it now, and again if its scripts have changed since it started.
 	if initctl status daily-page 2>/dev/null | grep -q running &&
-		cmp -s "$HOME_DIR/watch.sh" /var/tmp/daily-watch.sh && cmp -s "$HOME_DIR/lib.sh" /var/tmp/daily-lib.sh; then
+		cmp -s "$HOME_DIR/watch.sh" /var/tmp/daily-watch.sh && cmp -s "$HOME_DIR/lib.sh" /var/tmp/daily-lib.sh &&
+		cmp -s "$HOME_DIR/serve.sh" /var/tmp/daily-serve.sh && cmp -s "$HOME_DIR/helper" "$HELPER"; then
 		return 0
 	fi
 	initctl stop daily-page > /dev/null 2>&1

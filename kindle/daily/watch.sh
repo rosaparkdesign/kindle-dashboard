@@ -1,9 +1,10 @@
 #!/bin/sh
-# Keeps The Daily Page as the Kindle's main screen, and does what its settings page asks.
+# Keeps The Daily Page as the Kindle's main screen, and starts the helper that does what its settings page asks.
 # Started by daily-page.conf from a copy in /var/tmp, so the USB drive can still be unmounted.
 . /var/tmp/daily-lib.sh
 log "watching (pid $$), $(cut -d. -f1 /proc/uptime) seconds after the Kindle started"
 
+start_helper
 # Open at once. The library also opens itself around now, so go back to the page until it has stayed for 10 seconds.
 show
 install_app || log "no saved pages yet"
@@ -21,21 +22,11 @@ done
 log "start-up done after $tries checks, showing $(active_app)"
 update &
 
-# The page can't read everything itself. If it gets no answer from the Kindle, it asks for this file.
-write_state() {
-	wifi=""
-	online && wifi="Connected"
-	printf 'if(window.gotState){gotState({"wireless":%d,"light":%d,"battery":%d,"wifi":"%s"})}\n' \
-		"$(lipc-get-prop com.lab126.cmd wirelessEnable)" "$(lipc-get-prop com.lab126.powerd flIntensity)" \
-		"$(lipc-get-prop com.lab126.powerd battLevel)" "$wifi" > "$TARGET/state.js"
-}
-
 last_wake=0
 before=""
 {
 	lipc-wait-event -m com.lab126.powerd goingToScreenSaver,outOfScreenSaver &
 	lipc-wait-event -m com.lab126.appmgrd appActivating &
-	lipc-wait-event -m com.lab126.pillow dailyPage &
 	wait
 } | while read -r event; do
 	[ -e "$HOME_DIR/DISABLED" ] && continue
@@ -66,14 +57,13 @@ before=""
 			;;
 		appActivating*)
 			# Going home from the Kindle's settings or browser leads to the page. From a book, it leads to the library.
+			# A book opened from the page's own shelf leads back to the page too.
 			case "$event" in
 				*'"'"$LIBRARY"'"'*)
+					[ -e /var/tmp/daily.reading ] && { rm -f /var/tmp/daily.reading; show; log "back from a book"; }
 					case "$before" in *com.lab126.booklet.settings*|*com.lab126.browser*) show; log "back from the Kindle's own screens" ;; esac ;;
 			esac
 			before=$event
 			;;
-		dailyPage*state*) write_state ;;
-		dailyPage*refresh*) log "asked for new stories"; update now & ;;
-		dailyPage*restart*) log "asked to restart"; sync; /sbin/reboot ;;
 	esac
 done

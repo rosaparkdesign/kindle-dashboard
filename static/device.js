@@ -1,63 +1,68 @@
-/* ES5 only. What the settings page can do on a real Kindle. Its Pillow service may read and change settings, so
-   small pieces of code are sent there, as the Kindle's own menus do. kindle/daily/watch.sh does the rest. */
+/* ES5 only. What the settings and books pages can do on a real Kindle. A small program there, kindle/helper, does the work.
+   It wants a key, which kindle/daily/lib.sh writes to key.js beside this page. Without that file, window.DEVICE stays undefined. */
 (function () {
-  var ME = 'com.dailypage.kindle', asked = 0;
-  if (window.DEVICE || !window.kindle || !window.kindle.messaging || location.protocol !== 'file:') { return; }
+  if (window.DEVICE || !window.kindle || location.protocol !== 'file:') { return; }
 
-  function pillow(code) {
+  /* Every argument is one line. done gets the answer, or null when there is none. */
+  function ask(port, key, lines, done) {
+    var x = new XMLHttpRequest(), over = false;
+    function end(value) { if (!over) { over = true; if (done) { done(value); } } }
+    x.onreadystatechange = function () {
+      var value = null;
+      if (x.readyState !== 4) { return; }
+      try { if (x.status === 200) { value = JSON.parse(x.responseText); } } catch (e) { /* no answer */ }
+      end(value);
+    };
     try {
-      window.kindle.messaging.sendMessage('com.lab126.pillow', 'interrogatePillow', { pillowId: 'default_status_bar', 'function': code });
-    } catch (e) { /* the page then shows the old state again */ }
+      x.open('POST', 'http://127.0.0.1:' + port + '/', true);
+      x.setRequestHeader('Content-Type', 'text/plain');
+      x.send([key].concat(lines).join('\n'));
+    } catch (e) { end(null); }
   }
-  function tell(what) { pillow("nativeBridge.sendLipcEvent('com.lab126.pillow','dailyPage','" + what + "');"); }
-  function open(app) {
-    try { window.kindle.appmgr.start(app); } catch (e) { /* try the other way */ }
-    pillow("nativeBridge.setLipcProperty('com.lab126.appmgrd','start','app://" + app + "');");
+  function text(hex) {
+    try { return decodeURIComponent(hex.replace(/../g, '%$&')); } catch (e) { return ''; }
   }
-  function clean(raw) {
-    var out = {};
-    if (raw.wireless === 0 || raw.wireless === 1) { out.airplane = raw.wireless === 0; }
-    if (typeof raw.wifi === 'string') { out.wifi = raw.wifi; }
-    if (raw.light >= 0) { out.light = Math.min(24, raw.light); }
-    if (raw.battery >= 0) { out.battery = raw.battery; }
-    return out;
+  function author(credits) {
+    var names = [], i, one;
+    try {
+      credits = JSON.parse(credits);
+      for (i = 0; i < credits.length; i++) {
+        one = credits[i].name && credits[i].name.display;
+        if (one && (!credits[i].kind || credits[i].kind === 'Author')) { names.push(one.split(', ').reverse().join(' ')); }
+      }
+    } catch (e) { /* no author */ }
+    return names.join(', ');
   }
-  function read(done) {
-    var key = 'dailyState' + (asked += 1), over = false;
-    function answer(raw) {
-      if (over) { return; }
-      try { raw = clean(typeof raw === 'string' ? JSON.parse(raw) : raw); } catch (e) { return; }
-      over = true;
-      done(raw);
-    }
-    try { window.kindle.messaging.receiveMessage(key, function (name, value) { answer(value); }); } catch (e) { /* see below */ }
-    pillow("(function(){var o={},n;" +
-      "try{o.wireless=nativeBridge.getIntLipcProperty('com.lab126.cmd','wirelessEnable');}catch(e){}" +
-      "try{o.light=nativeBridge.getIntLipcProperty('com.lab126.powerd','flIntensity');}catch(e){}" +
-      "try{o.battery=nativeBridge.getIntLipcProperty('com.lab126.powerd','battLevel');}catch(e){}" +
-      "try{n=nativeBridge.accessHasharrayProperty('com.lab126.wifid','currentEssid');if(n&&n.length){n=n[0];}" +
-      "o.wifi=n&&n.essid&&n.connected==='yes'?String(n.essid):'';}catch(e){}" +
-      "nativeBridge.setLipcProperty('" + ME + "','" + key + "',JSON.stringify(o));}());");
-    /* If no answer comes back, have watch.sh write one to a file. */
-    setTimeout(function () {
-      if (over) { return; }
-      tell('state');
-      window.gotState = answer;
-      setTimeout(function () {
-        var script = document.createElement('script');
-        script.src = 'state.js?' + new Date().getTime();
-        document.body.appendChild(script);
-      }, 1500);
-    }, 1200);
-  }
-  window.DEVICE = {
-    can: ['airplane', 'wifi', 'light', 'battery', 'refresh', 'browser', 'settings', 'restart'],
-    read: read,
-    airplane: function (on) { pillow("nativeBridge.setIntLipcProperty('com.lab126.cmd','wirelessEnable'," + (on ? 0 : 1) + ");"); },
-    light: function (level) { pillow("nativeBridge.setIntLipcProperty('com.lab126.powerd','flIntensity'," + Math.max(0, Math.min(24, Math.round(level))) + ");"); },
-    refresh: function () { tell('refresh'); },
-    restart: function () { tell('restart'); },
-    /* Wi-Fi networks are chosen inside the Kindle's own settings. */
-    open: function (name) { open(name === 'browser' ? 'com.lab126.browser' : 'com.lab126.booklet.settings'); }
+  window.gotKey = function (key, port) {
+    function call(lines, done) { ask(port, key, lines, done); }
+    window.DEVICE = {
+      can: ['airplane', 'wifi', 'networks', 'light', 'battery', 'refresh', 'restart', 'books'],
+      read: function (done) {
+        call(['state'], function (now) {
+          var out = {};
+          if (!now) { return; }
+          if (now.wireless === 0 || now.wireless === 1) { out.airplane = now.wireless === 0; }
+          if (typeof now.wifi === 'string') { out.wifi = now.wifi; }
+          if (typeof now.light === 'number') { out.light = Math.min(24, now.light); }
+          if (typeof now.battery === 'number') { out.battery = now.battery; }
+          done(out);
+        });
+      },
+      airplane: function (on) { call(['airplane', on ? 1 : 0]); },
+      light: function (level) { call(['light', Math.max(0, Math.min(24, Math.round(level)))]); },
+      refresh: function () { call(['refresh']); },
+      restart: function () { call(['restart']); },
+      networks: function (done) { call(['networks'], done); },
+      join: function (name, password, done) { call(['join', name, password], function (how) { done(how || 'failed'); }); },
+      books: function (done) {
+        call(['books'], function (list) {
+          var out = [], i;
+          for (i = 0; list && i < list.length; i++) { out.push({ id: list[i][0], title: text(list[i][1]), author: author(text(list[i][2])) }); }
+          done(list && out);
+        });
+      },
+      openBook: function (id, done) { call(['open', id], function (how) { if (how !== 'ok') { done('failed'); } }); }
+    };
   };
+  document.write('<script src="key.js"><\/script>');
 }());
