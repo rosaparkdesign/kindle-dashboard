@@ -65,13 +65,13 @@ js_escape() {
 # Each is fetched once and kept while it is listed.
 fetch_pages() {
 	mkdir -p "$PRIVATE_DIR/pages"
-	: > /tmp/daily.kept
+	kept=" "
 	while IFS='|' read -r name address begin end; do
 		case "$address" in https://*) ;; *) continue ;; esac
 		[ -n "$begin" ] && [ -n "$end" ] || continue
 		file="$(printf '%s' "$name" | tr -c 'A-Za-z0-9' '_' | tail -c 100).js"
 		saved="$PRIVATE_DIR/pages/$file"
-		echo "$file" >> /tmp/daily.kept
+		kept="$kept$file "
 		if [ ! -s "$saved" ]; then
 			if curl -fsSL -m 25 --max-filesize 4000000 -o /tmp/daily.feed "$address" 2>> "$LOG"; then
 				tr '\n\r\t' '   ' < /tmp/daily.feed | BEGIN="$begin" END="$end" awk '{
@@ -96,9 +96,9 @@ fetch_pages() {
 		[ -s "$saved" ] && cat "$saved" >> /tmp/daily.mine
 	done < "$1"
 	for saved in "$PRIVATE_DIR"/pages/*.js; do
-		[ -f "$saved" ] && ! grep -qxF "$(basename "$saved")" /tmp/daily.kept && rm -f "$saved"
+		case "$kept" in *" ${saved##*/} "*) ;; *) rm -f "$PRIVATE_DIR/pages/${saved##*/}" ;; esac
 	done
-	rm -f /tmp/daily.part /tmp/daily.kept
+	rm -f /tmp/daily.part
 }
 fetch_private() {
 	mkdir -p "$PRIVATE_DIR"
