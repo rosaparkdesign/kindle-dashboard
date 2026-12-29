@@ -62,7 +62,8 @@ blockquote{margin:0 0 .85em;padding-left:1em;border-left:2px solid #000}
 .work h2{margin:.7em 0 .1em}
 .work .date{margin:0 0 .5em}
 .work p{font-size:.92em}
-.work p:last-child{margin:0}
+.work p{margin:0}
+.work .credit{font-size:.75em;color:#666;margin-top:.5em}
 
 /* Home: everything in the middle, with a lot of room around it. app.js sets the table's height. */
 #home td{vertical-align:middle;text-align:center}

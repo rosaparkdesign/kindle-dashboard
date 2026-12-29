@@ -210,7 +210,8 @@ def work(item, name):
     """app.js gives the picture whatever room the words leave."""
     facts = " · ".join(e(item[x]) for x in ("maker", "year", "place") if item.get(x))
     return (f'<div class="doc article work" id="{name}" data-title="{e(item["title"])}"><p class="from">{e(item["kind"])}</p>'
-            f'<div class="frame"><img src="{e(item["image"])}" alt=""></div><h2>{e(item["title"])}</h2><p class="date">{facts}</p><p>{e(item["why"])}</p></div>')
+            f'<div class="frame"><img src="{e(item["image"])}" alt=""></div><h2>{e(item["title"])}</h2><p class="date">{facts}</p><p>{e(item["why"])}</p>'
+            + (f'<p class="credit">{e(item["credit"])}</p>' if item.get("credit") else "") + "</div>")
 
 
 def build(config, load, out, now):
