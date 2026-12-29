@@ -125,8 +125,9 @@ def story(item, name, kind):
 
 
 def build(config, load, out, now):
-    news, reads = collect(config["news"], load), collect(config["reads"], load)
-    if not news and not reads:
+    public = {kind: [feed for feed in config[kind] if not feed.get("private")] for kind in ("news", "reads")}
+    news, reads = collect(public["news"], load), collect(public["reads"], load)
+    if (public["news"] or public["reads"]) and not news and not reads:
         raise SystemExit("Every feed failed; leaving the published pages alone.")
     out.mkdir(parents=True, exist_ok=True)
     for path in (ROOT / "static").iterdir():
@@ -154,10 +155,14 @@ def build(config, load, out, now):
           '<div id="foot"><div id="pager"><a id="prev" href="#" onclick="return turn(-1)"></a><span id="count"></span>'
           '<a id="next" href="#" onclick="return turn(1)"></a></div><a id="down" href="#" onclick="return follow(1)"><i></i><span id="after"></span></a></div>'
           f'<div id="bar"><table><tr>{nav}</tr></table></div>'
+          '<script src="private.js"></script><script>placePrivate()</script>'
           '<script src="words.js"></script><script src="game.js"></script><script src="app.js"></script>'
           f'<script>watchStamp("{stamp}")</script></body></html>')
     # The Kindle checks for this file before it accepts an update.
     write("word.html", '<!DOCTYPE html><title>Moved</title><script>location.replace("index.html")</script>')
+    # The Kindle fetches these itself. Their stories must never be written here: these pages are public.
+    write("private.txt", "".join(f"{kind}|{feed['name']}|{feed['count']}|{feed['url']}\n"
+                                 for kind in ("news", "reads") for feed in config[kind] if feed.get("private")))
     write("stamp.js", f'if(window.gotStamp){{gotStamp("{stamp}")}}')
 
     guesses = set((ROOT / "guesses.txt").read_text().split())
@@ -166,7 +171,7 @@ def build(config, load, out, now):
         answers.pop()
     write("words.js", f"var ANSWERS='{' '.join(answers)}'.split(' ');var GUESSES='{' '.join(sorted(guesses))}';")
     # The Kindle app downloads this one file, so it can show everything offline.
-    files = sorted(p for p in out.iterdir() if p.suffix in (".html", ".css", ".js", ".png", ".ttf"))
+    files = sorted(p for p in out.iterdir() if p.suffix in (".html", ".css", ".js", ".png", ".ttf", ".txt"))
     with tarfile.open(out / "site.tar.gz", "w:gz") as bundle:
         for path in files:
             bundle.add(path, arcname=path.name)

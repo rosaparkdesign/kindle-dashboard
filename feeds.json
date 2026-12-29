@@ -1,40 +1,18 @@
 {
   "title": "The Daily Page",
   "news": [
-    {
-      "name": "PBS News",
-      "url": "https://www.pbs.org/newshour/feeds/rss/headlines",
-      "count": 5
-    },
-    {
-      "name": "BBC World",
-      "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
-      "count": 5
-    },
-    {
-      "name": "Al Jazeera",
-      "url": "https://www.aljazeera.com/xml/rss/all.xml",
-      "count": 5
-    },
-    {
-      "name": "Positive News",
-      "url": "https://www.positive.news/feed/",
-      "count": 5
-    }
+    {"name": "PBS News", "url": "https://www.pbs.org/newshour/feeds/rss/headlines", "count": 5},
+    {"name": "BBC World", "url": "https://feeds.bbci.co.uk/news/world/rss.xml", "count": 5},
+    {"name": "The Conversation", "url": "https://theconversation.com/us/articles.atom", "count": 3, "private": true},
+    {"name": "Al Jazeera", "url": "https://www.aljazeera.com/xml/rss/all.xml", "count": 5}
   ],
   "reads": [
-    {
-      "name": "The Marginalian",
-      "url": "https://www.themarginalian.org/feed/",
-      "count": 5,
-      "full_text": false
-    },
-    {
-      "name": "Global Voices",
-      "url": "https://globalvoices.org/feed/",
-      "count": 5,
-      "full_text": true,
-      "credit": "Global Voices, CC BY"
-    }
+    {"name": "Global Voices", "url": "https://globalvoices.org/feed/", "count": 4, "full_text": true, "credit": "Global Voices, CC BY"},
+    {"name": "Poetry Unbound", "url": "https://poetryunbound.substack.com/feed", "count": 3, "private": true},
+    {"name": "Creative Fuel", "url": "https://creativefuel.substack.com/feed", "count": 3, "private": true},
+    {"name": "Reasons to be Cheerful", "url": "https://reasonstobecheerful.world/feed/", "count": 3, "private": true},
+    {"name": "Dear Somebody", "url": "https://meeraleepatel.substack.com/feed", "count": 3, "private": true},
+    {"name": "Raptitude", "url": "https://www.raptitude.com/feed/", "count": 2, "private": true},
+    {"name": "The Conversation", "url": "https://theconversation.com/us/arts/articles.atom", "count": 3, "private": true}
   ]
 }

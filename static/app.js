@@ -2,7 +2,7 @@
    Long docs turn like book pages, which suits e-ink better than scrolling. */
 (function () {
   var ROWS = 10;
-  var doc, page = 0, pages = {}, article = 'r0', swiped = 0, view, spacer, starts, ends, height;
+  var doc, page = 0, pages = {}, article, swiped = 0, view, spacer, starts, ends, height;
   function el(id) { return document.getElementById(id); }
 
   /* Work out where each screen starts, so no headline or line of text is cut in half. */
@@ -139,6 +139,7 @@
     view = el('view');
     spacer = document.createElement('div');
     view.appendChild(spacer);
+    article = (document.querySelector('.article') || el('news')).id;
     go(el('news').firstChild ? 'news' : 'reads');
     listen();
     /* Never reload here: loading can bring the toolbar back, which would resize the page again. */
