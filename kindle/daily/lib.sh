@@ -129,8 +129,9 @@ news_text() {
 	tr '\n\r\t' '   ' | tr -d '\000-\010\013\014\016-\037' | sed -e 's/<\/item>/&\n/g' -e 's/<\/entry>/&\n/g' | head -n $(($1 + 3)) |
 		awk '
 		function picture(text,   tag, from, end) {
-			if (index(text, "&lt;img ")) gsub(/&amp;/, "\\&", text) # this feed escapes its markup
-			gsub(/&lt;/, "<", text); gsub(/&gt;/, ">", text); gsub(/&quot;/, "\"", text)
+			if (index(text, "&lt;img ")) { # this feed escapes its markup
+				gsub(/&amp;/, "\\&", text); gsub(/&lt;/, "<", text); gsub(/&gt;/, ">", text); gsub(/&quot;/, "\"", text)
+			}
 			while (match(text, /<img [^<>]*>/)) {
 				tag = substr(text, RSTART, RLENGTH); text = substr(text, RSTART + RLENGTH)
 				if (!match(tag, / src="https:[^"]*"/)) continue
