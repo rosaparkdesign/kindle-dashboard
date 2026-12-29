@@ -42,7 +42,16 @@
     if (GAMES[doc.id]) { GAMES[doc.id].fit(height); }
     if (doc.id === 'home') { doc.firstChild.style.height = height + 'px'; }
     if (doc.id === 'settings') { fitSettings(height); }
+    if (doc.className.indexOf(' work') > 0) { hang(doc); }
     measure();
+  }
+  /* A work of art or design gets one screen: the words take what they need, and the picture the rest. */
+  function hang(doc) {
+    var frame = doc.querySelector('.frame'), picture = frame.firstChild, room;
+    frame.style.height = '0';
+    room = Math.max(300, height - doc.offsetHeight);
+    frame.style.height = frame.style.lineHeight = room + 'px';
+    picture.style.maxHeight = room + 'px';
   }
   function beside(by) {
     var node = el(article), all = [], i;
@@ -139,7 +148,7 @@
       var node = e.target;
       if (now() - swiped < 600) { e.preventDefault(); e.stopPropagation(); return; }
       while (node && node !== view) { if (node.nodeName === 'A') { return; } node = node.parentNode; }
-      /* In Articles, the bottom quarter leads to the next article, like a swipe up. */
+      /* In Inspo, the bottom quarter leads to the next article, like a swipe up. */
       if (doc.id === 'home') { nextFact(); }
       else if (document.body.className === 'reads' && e.clientY > height * 0.75) { follow(1); }
       else if (!GAMES[doc.id]) { turn(e.clientX < window.innerWidth * 0.3 ? -1 : 1); }
@@ -183,7 +192,7 @@
       picture = document.createElement('img');
       picture.className = 'spot';
       picture.src = 'spot-' + ((i + Math.floor(now() / 86400000)) % SPOTS) + '.png';
-      pieces[i].insertBefore(picture, pieces[i].firstChild);
+      pieces[i].insertBefore(picture, pieces[i].querySelector('h1')); /* beside the source */
     }
     article = (document.querySelector('.article') || el('news')).id;
     try { if (localStorage.reopen === 'news') { first = 'news'; } localStorage.removeItem('reopen'); } catch (e) { /* no matter */ }
