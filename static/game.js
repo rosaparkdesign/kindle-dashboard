@@ -1,6 +1,6 @@
 /* ES5 only. Six tries at a five-letter word. A finished game makes way for a new word the next time the game is opened. */
 (function () {
-  var ROWS = ['qwertyuiop', 'asdfghjkl', '<zxcvbnm>'];
+  var ROWS = ['qwertyuiop', 'asdfghjkl', '>zxcvbnm<'];
   var answer, number, tries, current, done;
   function el(id) { return document.getElementById(id); }
   function known(word) { return (' ' + GUESSES + ' ').indexOf(' ' + word + ' ') >= 0; }
