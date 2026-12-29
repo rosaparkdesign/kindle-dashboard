@@ -1,7 +1,7 @@
 /* ES5 only. One page holds everything: the news list, each story, and the game; one "doc" shows at a time.
    Long docs turn like book pages, which suits e-ink better than scrolling. */
 (function () {
-  var ROWS = 10;
+  var ROWS = 7, SPOTS = 7;
   var doc, page = 0, pages = {}, article, swiped = 0, view, spacer, starts, ends, height;
   function now() { return new Date().getTime(); }
   function el(id) { return document.getElementById(id); }
@@ -37,7 +37,7 @@
   function lay() {
     height = view.clientHeight;
     spacer.style.height = height + 'px'; /* room for the last page to start where it should */
-    if (doc.id === 'news') { doc.style.fontSize = Math.floor(height / ROWS) + 'px'; }
+    if (doc.id === 'news') { doc.style.fontSize = Math.floor((height - doc.firstChild.offsetHeight) / ROWS) + 'px'; }
     if (doc.id === 'word') { fitGame(); }
     measure();
   }
@@ -146,13 +146,20 @@
     }, 10000);
   };
   window.onload = function () {
-    var rows;
+    var rows, pieces, picture, i;
     view = el('view');
     spacer = document.createElement('div');
     view.appendChild(spacer);
-    for (rows = el('news').childNodes; rows.length > ROWS;) { el('news').removeChild(rows[ROWS]); } /* one screen of news */
+    for (rows = el('news').childNodes; rows.length > ROWS + 1;) { el('news').removeChild(rows[ROWS + 1]); } /* a title, then one screen of news */
+    /* A small drawing opens each newsletter, a different set each day. Reported pieces (r0...) can be grim, so they get none. */
+    for (pieces = document.querySelectorAll('.article[id^=pr]'), i = 0; i < pieces.length; i++) {
+      picture = document.createElement('img');
+      picture.className = 'spot';
+      picture.src = 'spot-' + ((i + Math.floor(now() / 86400000)) % SPOTS) + '.png';
+      pieces[i].insertBefore(picture, pieces[i].firstChild);
+    }
     article = (document.querySelector('.article') || el('news')).id;
-    go(el('news').firstChild ? 'news' : 'reads');
+    go(rows.length > 1 ? 'news' : 'reads');
     listen();
     if (!listenToKindle()) { setTimeout(listenToKindle, 1500); }
     /* Never reload here: loading can bring the toolbar back, which would resize the page again. */
