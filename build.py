@@ -195,25 +195,6 @@ def story(item, name, kind):
             + (f'<p class="date">{e(byline)}</p>' if byline else "") + f'{body}{credit}{more}<img class="end" src="end.png" alt=""></div>')
 
 
-def todays(works, day):
-    """Two works of art and two of design, moving on through works.json each day."""
-    out = []
-    for n in range(2):
-        for kind in ("Art", "Design"):
-            some = [w for w in works if w["kind"] == kind]
-            if n < len(some):
-                out.append(some[(day * 2 + n) % len(some)])
-    return out
-
-
-def work(item, name):
-    """app.js gives the picture whatever room the words leave."""
-    facts = " · ".join(e(item[x]) for x in ("maker", "year", "place") if item.get(x))
-    return (f'<div class="doc article work" id="{name}" data-title="{e(item["title"])}"><p class="from">{e(item["kind"])}</p>'
-            f'<div class="frame"><img src="{e(item["image"])}" alt=""></div><h2>{e(item["title"])}</h2><p class="date">{facts}</p><p>{e(item["why"])}</p>'
-            + (f'<p class="credit">{e(item["credit"])}</p>' if item.get("credit") else "") + "</div>")
-
-
 def build(config, load, out, now):
     public = {kind: [feed for feed in config[kind] if not feed.get("private")] for kind in ("news", "reads")}
     topics = list(dict.fromkeys(feed["topic"] for feed in public["news"]))
@@ -229,7 +210,7 @@ def build(config, load, out, now):
     out.mkdir(parents=True, exist_ok=True)
     for path in (ROOT / "static").iterdir():
         shutil.copy(path, out)
-    works = todays(json.loads((ROOT / "works.json").read_text(encoding="utf-8")), now.toordinal()) if (ROOT / "works.json").exists() else []
+    works = json.loads((ROOT / "works.json").read_text(encoding="utf-8"))
     for item in works:
         shutil.copy(ROOT / "works" / item["image"], out)
 
@@ -245,7 +226,7 @@ def build(config, load, out, now):
     docs = (home + '<div class="doc" id="news"><div class="head"><img src="news.png" alt=""><h1>News</h1></div>' + "".join(row(i, f"n{n}") for n, i in enumerate(news)) + "</div>"
             + "".join(story(i, f"n{n}", "fromnews") for n, i in enumerate(news))
             + "".join(story(i, f"r{n}", "article") for n, i in enumerate(reads))
-            + "".join(work(w, f"w{n}") for n, w in enumerate(works))
+            + "".join(f'<div class="doc article work" id="w{n}"></div>' for n in range(4))  # works.js fills these, new ones each day
             + f'<div class="doc" id="word">{game}</div>'
             + '<div class="doc play" id="pairs"><p class="note"></p><table class="board"></table><p class="keys"></p></div>'
             + '<div class="doc play" id="mines"><p class="note"></p><table class="board"></table><p class="keys"></p></div>'
@@ -264,8 +245,8 @@ def build(config, load, out, now):
           '<a id="gear" onclick="return go(\'settings\')"><img src="dots.png" alt="Settings"></a>'
           f'<div id="view">{docs}</div><div id="mask"></div>'
           f'<div id="bar"><table><tr>{nav}</tr></table></div>'
-          '<script src="private.js"></script><script>placePrivate()</script>'
-          '<script src="words.js"></script><script src="game.js"></script><script src="pairs.js"></script><script src="mines.js"></script><script src="facts.js"></script><script src="home.js"></script>'
+          '<script src="facts.js"></script><script src="works.js"></script><script src="private.js"></script><script>placePrivate()</script>'
+          '<script src="words.js"></script><script src="game.js"></script><script src="pairs.js"></script><script src="mines.js"></script><script src="home.js"></script>'
           + ('<script src="device.js"></script>' if (ROOT / "static/device.js").exists() else "") +
           '<script src="settings.js"></script><script src="wifi.js"></script><script src="books.js"></script><script src="app.js"></script>'
           f'<script>watchStamp("{stamp}")</script></body></html>')
@@ -282,7 +263,7 @@ def build(config, load, out, now):
 
     # The greeting uses this offset, since the Kindle's own time zone may be wrong.
     facts = [[f["picture"], f["fact"]] for f in json.loads((ROOT / "facts.json").read_text(encoding="utf-8"))]
-    write("facts.js", f"var FACTS={json.dumps(facts)};var ZONE={int(now.utcoffset().total_seconds() // 60)};")
+    write("facts.js", f"var FACTS={json.dumps(facts)};var WORKS={json.dumps([{x: w[x] for x in w if x not in ('source', 'more')} for w in works])};var ZONE={int(now.utcoffset().total_seconds() // 60)};")
 
     guesses = set((ROOT / "guesses.txt").read_text().split())
     answers = sorted(set(w for w in (ROOT / "answers.txt").read_text().split() if len(w) == 5) & guesses)
