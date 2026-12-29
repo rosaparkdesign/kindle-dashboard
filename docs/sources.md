@@ -46,4 +46,15 @@ These were checked in December 2026.
 - Good sources: the Art Institute of Chicago (`api.artic.edu`) and the Cleveland Museum of Art (`openaccess-api.clevelandart.org`). Wikimedia Commons limits requests, so go slowly.
 - Each entry needs `kind` (Art or Design), `title`, `maker`, `year`, `place`, `why`, `image`, `credit`, `source` and `more`. Write `why` from the pages in `source` and `more`, not from memory.
 - The whole download is about 1.9 MB, so keep pictures small.
+## Poems
+
+- `poems.json` lists 33 whole poems about life: 12 by Emily Dickinson, 21 by others. `static/works.js` shows two a day, one by Dickinson and one by someone else, chosen by date.
+- Only texts first published before 1931, which are free to republish in the U.S. For Dickinson that means the early editions (1891, 1924), whose wording and punctuation differ from the later scholarly ones. Those are still under copyright.
+- Copy the text from an early edition, for example a proofread scan on Wikisource, never from memory or a poem website. `source` names the edition. Wikisource limits requests, so ask for many pages at once.
+- "The Lake Isle of Innisfree", "Leisure", "The Road Not Taken" and "Eternity" come from Wikisource pages without a scan beside them. Three slips in the copies were put right by hand: "traveled" in "The Road Not Taken", the full stop after "And not pick one" in "Afternoon on a Hill", and the comma after "none else" in "I Hear America Singing".
+- In `text`, a line break is a new line of verse, an empty line a new stanza, and leading spaces an indent.
+- Every poem must fit one 758x1024 screen. One with many lines is set a little smaller.
+
+## Facts
+
 - Facts on the home page work the same way: each entry in `facts.json` names the source it was checked against.

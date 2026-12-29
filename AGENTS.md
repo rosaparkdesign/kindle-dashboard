@@ -7,7 +7,7 @@ Read `STATUS.md` before you start. Then read what the task touches:
 | Task | Read |
 | --- | --- |
 | Anything visible, or how taps and swipes behave | `docs/design.md` |
-| News, articles, photos, art works | `docs/sources.md` |
+| News, articles, photos, art works, poems | `docs/sources.md` |
 | Scripts on the Kindle, USB copies, recovery | `docs/kindle.md` |
 | What each file and setting does | `README.md` |
 

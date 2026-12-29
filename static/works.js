@@ -1,4 +1,4 @@
-/* ES5 only. The day's art and design in Inspo: two of each kind, moving on through WORKS (from works.json) every day.
+/* ES5 only. The day's art, design and poems in Inspo: two of each, moving on through WORKS and POEMS (works.json, poems.json) every day.
    The page chooses, so they change even when the site has not been rebuilt. */
 (function () {
   var shown;
@@ -23,9 +23,31 @@
     add(doc, 'p', '', work.why);
     if (work.credit) { add(doc, 'p', 'credit', work.credit); }
   }
+  /* A long poem is set a little smaller, so that it stays on one screen. app.js needs to know its line height.
+     A stanza is a paragraph, a line of verse is a span: when it has to wrap, the rest is indented (style.css). */
+  function verse(doc, poem) {
+    var stanzas = poem.text.split('\n\n'), small = poem.text.length > 700 || poem.text.split('\n').length > 18, lines, i, j, stanza, line, depth;
+    doc.innerHTML = '';
+    doc.setAttribute('data-title', poem.title);
+    doc.className = doc.className.replace(' long', '') + (small ? ' long' : '');
+    doc.setAttribute('data-line', small ? Math.round(window.LINE * 0.82) : window.LINE);
+    add(doc, 'p', 'from', 'Poem');
+    add(doc, 'h1', '', poem.title);
+    add(doc, 'p', 'date', poem.poet + ' \u00b7 ' + poem.dates);
+    for (i = 0; i < stanzas.length; i++) {
+      stanza = add(doc, 'p', 'stanza');
+      if (small) { stanza.style.lineHeight = doc.getAttribute('data-line') + 'px'; }
+      lines = stanzas[i].split('\n');
+      for (j = 0; j < lines.length; j++) {
+        depth = /^ */.exec(lines[j])[0].length;
+        line = add(stanza, 'span', '', lines[j].slice(depth));
+        if (depth) { line.style.marginLeft = depth / 2 + 'em'; }
+      }
+    }
+  }
   window.placeWorks = function () {
     /* The time on the wall, as in home.js. */
-    var day = Math.floor((new Date().getTime() + window.ZONE * 60000) / 86400000), kinds = { Art: [], Design: [] }, i, some;
+    var day = Math.floor((new Date().getTime() + window.ZONE * 60000) / 86400000), kinds = { Art: [], Design: [] }, poets = [[], []], i, some;
     if (day === shown) { return; }
     shown = day;
     for (i = 0; i < WORKS.length; i++) { kinds[WORKS[i].kind].push(WORKS[i]); }
@@ -33,6 +55,9 @@
       some = i % 2 ? kinds.Design : kinds.Art;
       fill(document.getElementById('w' + i), some[(day * 2 + Math.floor(i / 2)) % some.length]);
     }
+    /* One poem by Emily Dickinson, one by someone else. */
+    for (i = 0; i < POEMS.length; i++) { poets[POEMS[i].poet === 'Emily Dickinson' ? 0 : 1].push(POEMS[i]); }
+    for (i = 0; i < 2; i++) { verse(document.getElementById('v' + i), poets[i][day % poets[i].length]); }
   };
   placeWorks();
   /* A new day while the page stays open. Never under the reader's eyes. */

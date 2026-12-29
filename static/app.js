@@ -9,7 +9,7 @@
 
   /* Work out where each screen starts, so no headline or line of text is cut in half. */
   function measure() {
-    var line = window.LINE, blocks = [], node, i, top, bottom, start = 0, cut, whole;
+    var line = +doc.getAttribute('data-line') || window.LINE, blocks = [], node, i, top, bottom, start = 0, cut, whole;
     for (node = doc.firstChild; node; node = node.nextSibling) {
       if (node.nodeType === 1 && node.offsetHeight) { blocks.push(node); }
     }

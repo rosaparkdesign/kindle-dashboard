@@ -250,6 +250,7 @@ def build(config, load, out, now):
     for path in (ROOT / "static").iterdir():
         shutil.copy(path, out)
     works = json.loads((ROOT / "works.json").read_text(encoding="utf-8"))
+    poems = json.loads((ROOT / "poems.json").read_text(encoding="utf-8"))
     for item in works:
         shutil.copy(ROOT / "works" / item["image"], out)
 
@@ -265,7 +266,7 @@ def build(config, load, out, now):
     docs = (home + '<div class="doc" id="news"><h1 id="today"></h1><a id="renew" onclick="return renew()"><span></span><img src="renew.png" alt="Look for newer stories"></a>' + "".join(row(i, f"n{n}") for n, i in enumerate(news)) + "</div>"
             + "".join(story(i, f"n{n}", "fromnews") for n, i in enumerate(news))
             + "".join(story(i, f"r{n}", "article") for n, i in enumerate(reads))
-            + "".join(f'<div class="doc article work" id="w{n}"></div>' for n in range(4))  # works.js fills these, new ones each day
+            + "".join(f'<div class="doc article {name}"></div>' for name in ('poem" id="v0', 'work" id="w0', 'work" id="w1', 'poem" id="v1', 'work" id="w2', 'work" id="w3'))  # works.js fills these, new ones each day
             + f'<div class="doc" id="word">{game}</div>'
             + '<div class="doc play" id="pairs"><p class="note"></p><table class="board"></table><p class="keys"></p></div>'
             + '<div class="doc play" id="mines"><p class="note"></p><table class="board"></table><p class="keys"></p></div>'
@@ -310,7 +311,7 @@ def build(config, load, out, now):
 
     # The greeting uses this offset, since the Kindle's own time zone may be wrong.
     facts = [[f["picture"], f["fact"]] for f in json.loads((ROOT / "facts.json").read_text(encoding="utf-8"))]
-    write("facts.js", f"var FACTS={json.dumps(facts)};var WORKS={json.dumps([{x: w[x] for x in w if x not in ('source', 'more')} for w in works])};var ZONE={int(now.utcoffset().total_seconds() // 60)};")
+    write("facts.js", f"var FACTS={json.dumps(facts)};var WORKS={json.dumps([{x: w[x] for x in w if x not in ('source', 'more')} for w in works])};var POEMS={json.dumps([{x: p[x] for x in ('title', 'poet', 'dates', 'text')} for p in poems])};var ZONE={int(now.utcoffset().total_seconds() // 60)};")
 
     guesses = set((ROOT / "guesses.txt").read_text().split())
     answers = sorted(set(w for w in (ROOT / "answers.txt").read_text().split() if len(w) == 5) & guesses)

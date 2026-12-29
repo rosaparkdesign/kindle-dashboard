@@ -167,3 +167,9 @@ blockquote{margin:0 0 .85em;padding-left:1em;border-left:2px solid #000}
 .keys a{display:inline-block;width:190px;height:68px;margin:0 6px;color:#999;cursor:pointer}
 .keys .on,#pairs .keys a{background:#ddd;color:#000}
 .keys img{position:absolute;left:0;top:4px;height:84px}
+
+/* Poems: a line that has to wrap is indented, so that it doesn't look like a new one. */
+.poem h1{font-size:1.7em}
+.poem .stanza span{display:block;padding-left:1.5em;text-indent:-1.5em}
+.long .stanza{font-size:.9em}
+.long .date{margin-bottom:.9em}

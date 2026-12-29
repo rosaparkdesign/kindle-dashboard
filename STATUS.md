@@ -21,12 +21,12 @@ Last updated: 29 December 2026
 - **Opening a book from the bookshelf.** It failed the first time. `serve.sh` now tries three forms of address, and nobody has tried since. Look for "opened a book, way N" in the log.
 - **The newspaper front page:** its speed, the Kindle's own choice of stories, and the photos. Look for "page: ...", "the page chose", "no usable photo" and "no room for photos".
 - Finding and joining a network on our own Wi-Fi page ("looked for networks", "joined after").
-- Typing in the word game after a fix, and the art works in Inspo.
+- Typing in the word game after a fix, and the art works and poems in Inspo.
 - The sleep pictures: the log says they are in place, but nobody has said they saw one.
 
 ## Known problems
 
-- GitHub's hourly rebuild rarely runs. News doesn't depend on it, because the Kindle reads the feeds itself. New art works appear without a rebuild too.
+- GitHub's hourly rebuild rarely runs. News doesn't depend on it, because the Kindle reads the feeds itself. New art works and poems appear without a rebuild too.
 
 ## Ideas not started
 

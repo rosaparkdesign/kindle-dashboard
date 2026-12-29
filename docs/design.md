@@ -19,7 +19,7 @@ Choices already made, mostly by trying them on the Kindle. Changing one is fine 
 
 - **Home:** a greeting for the time of day, one fact and one drawing, centred. A tap brings a new fact. Three dots at the top right open the settings.
 - **News:** a strict, filled newspaper grid with the date as its title, photos where available, and a refresh button. One screen, seven stories, one per topic. Each opens the **full article**, never a summary.
-- **Inspo:** articles, with art and design works mixed in. The source sits at the top left, above the title. A work shows its picture in the middle, then title, maker, year, place and why it matters.
+- **Inspo:** articles, with art and design works and poems mixed in. A poem has the word "Poem" at the top left, then title, poet and dates; a line that has to wrap is indented, and two poems never follow each other. The source sits at the top left, above the title. A work shows its picture in the middle, then title, maker, year, place and why it matters.
 - **Games:** five-letter word, memory pairs, Minesweeper. An unfinished game is kept; a finished one gives way to a new one. The button for another word is called "Another". Never show the words "practice word".
 - **Settings:** each row shows its present value on the right.
 - **Sleep:** eight drawings, `static/sleep-0.png` to `sleep-7.png`.
