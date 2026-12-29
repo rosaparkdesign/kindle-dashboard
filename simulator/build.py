@@ -12,7 +12,14 @@ for name, site in (pair.split("=") for pair in sys.argv[2:]):
     for font in here.glob("fonts/*.woff2"):
         shutil.copy(font, folder)
     css = folder / "style.css"
-    css.write_text(faces + css.read_text())
+    css.write_text(faces + css.read_text() + ".item u{-webkit-filter:grayscale(1);filter:grayscale(1)}\n")  # as on e-ink
+
+    # mine.js may be older than the page here: keep the news it doesn't know, and show the photos that are there.
+    private, page = folder / "private.js", folder / "index.html"
+    assert "&& fetched)" in private.read_text() and "<script>placePrivate()" in page.read_text()
+    private.write_text(private.read_text().replace("&& fetched)", "&& false)"))
+    photos = "".join(f"gotPhoto('{p.name}');" for p in sorted(folder.glob("photo-*.jpg")))
+    page.write_text(page.read_text().replace("<script>placePrivate()", f"<script>{photos}placePrivate()"))
 
     # window.name survives page changes inside the frame, so it carries the chosen text size.
     head = folder / "head.js"
