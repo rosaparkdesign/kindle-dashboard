@@ -24,8 +24,14 @@
   }
   /* An answer can take seconds. If something was tapped meanwhile, it describes the past, so drop it. */
   function read() {
-    var asked = changes;
-    device.read(function (now) { if (asked === changes) { state = now; draw(); } });
+    var asked = changes, heard = false, i;
+    device.read(function (now) { heard = true; if (asked === changes) { state = now; draw(); } });
+    /* Taps do nothing until the Kindle has said how things stand, so say so if it never does. */
+    setTimeout(function () {
+      if (heard || state.airplane !== undefined) { return; }
+      for (i = 0; i < 3; i++) { say(['airplane', 'wifi', 'battery'][i], 'No answer'); }
+      say('light', '?');
+    }, 8000);
   }
   window.showSettings = function () {
     if (!device) { return; }

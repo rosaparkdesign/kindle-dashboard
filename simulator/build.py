@@ -29,7 +29,7 @@ window.DEVICE = (function () {
   var now = { airplane: false, wifi: 'Home Wi-Fi', light: 12, battery: 83 }, saved = { 'Home Wi-Fi': 1 };
   var near = [['Home Wi-Fi', true, 4], ['Corner Cafe', false, 3], ['Neighbors 5G', true, 2], ['Garden Studio', true, 1]];
   return {
-    can: ['airplane', 'wifi', 'networks', 'light', 'battery', 'refresh', 'restart'],
+    can: ['airplane', 'wifi', 'networks', 'light', 'battery', 'refresh', 'restart', 'books'],
     read: function (done) { done({ airplane: now.airplane, wifi: now.airplane ? '' : now.wifi, light: now.light, battery: now.battery }); },
     airplane: function (on) { now.airplane = on; },
     light: function (level) { now.light = level; },
@@ -40,6 +40,15 @@ window.DEVICE = (function () {
         done(near.map(function (n) { return { name: n[0], secure: n[1], strength: n[2], known: !!saved[n[0]], joined: n[0] === now.wifi }; }));
       }, 1200);
     },
+    books: function (done) {
+      setTimeout(function () {
+        done([['Pride and Prejudice', 'Jane Austen'], ['Twenty Thousand Leagues Under the Seas: An Underwater Tour of the World', 'Jules Verne'],
+          ['The Secret Garden', 'Frances Hodgson Burnett'], ['Walden', 'Henry David Thoreau'], ['Middlemarch', 'George Eliot'],
+          ['The Wind in the Willows', 'Kenneth Grahame'], ['Meditations', 'Marcus Aurelius'], ['Little Women', 'Louisa May Alcott'],
+          ['A Room with a View', 'E. M. Forster'], ['The Time Machine', 'H. G. Wells']].map(function (b, i) { return { id: String(i), title: b[0], author: b[1] }; }));
+      }, 800);
+    },
+    openBook: function (id, done) { setTimeout(function () { done('failed'); }, 1000); }, // there is no reader here
     // Any password works here, except "wrong".
     join: function (name, password, done) {
       setTimeout(function () {

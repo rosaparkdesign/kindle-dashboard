@@ -1,12 +1,12 @@
-/* ES5 only. The home page: a greeting that follows the Kindle's clock, and a fact with its picture.
+/* ES5 only. The home page: a greeting that fits the time of day, and a fact with its picture.
    Each new day and each tap brings the next fact in the list, so none comes back until all have been seen. */
 (function () {
   var greeted, today, at, ahead = new Image();
   function el(id) { return document.getElementById(id); }
-  /* Shift the time so that the getUTC functions give the time on the wall. No zone set shows up as an offset of 0. */
+  /* Shift the time so that the getUTC functions give the time on the wall. The Kindle's time zone can be wrong, so
+     ZONE comes from build.py, in minutes. */
   function wall() {
-    var now = new Date(), offset = -now.getTimezoneOffset() || window.ZONE;
-    return new Date(now.getTime() + offset * 60000);
+    return new Date(new Date().getTime() + window.ZONE * 60000);
   }
   function picture(n) { return 'home-' + FACTS[n % FACTS.length][0] + '.png'; }
   function tell(day, n) {

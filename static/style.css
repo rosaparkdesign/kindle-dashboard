@@ -91,6 +91,11 @@ blockquote{margin:0 0 .85em;padding-left:1em;border-left:2px solid #000}
 #board .join a{color:#999}
 #board.ready .join a{background:#000;color:#fff}
 
+/* Our own bookshelf: one line of title, then the author. */
+.book{display:block;height:98px;overflow:hidden;cursor:pointer}
+.book b{display:block;font-weight:normal;font-size:1.1em;line-height:40px;padding-top:16px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.book span{display:block;font-size:.8em;line-height:30px;color:#666;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
 /* Five Letters: square tiles as big as the screen allows; game.js shrinks the em if they don't fit. */
 #word{position:relative}
 #mood{position:absolute;right:-22px;top:.4em;width:112px}

@@ -127,7 +127,7 @@ def e(text):
 
 
 TABS = (("news", "News", "return go('news')"), ("reads", "Articles", "return go('reads')"),
-        ("word", "Games", "return go('games')"), ("books", "Books", "return openBooks()"))
+        ("word", "Games", "return go('games')"), ("books", "Books", "return goBooks()"))
 GAMES = (("word", "Five letters"), ("pairs", "Memory pairs"), ("mines", "Minesweeper"))
 
 
@@ -225,7 +225,8 @@ def build(config, load, out, now):
             + f'<div class="doc" id="games">{choices}</div>'
             + '<div class="doc" id="settings"><div class="head"><img src="settings.png" alt=""><h1>Settings</h1></div>' + "".join(setting(*s) for s in SETTINGS) + "</div>"
             + '<div class="doc" id="networks"><div class="head"><img src="wifi.png" alt=""><h1>Wi-Fi</h1></div></div>'
-            + '<div class="doc" id="password"><div class="head"><h1 id="joining"></h1></div><p id="typed"></p><div id="board"></div></div>')
+            + '<div class="doc" id="password"><div class="head"><h1 id="joining"></h1></div><p id="typed"></p><div id="board"></div></div>'
+            + '<div class="doc" id="shelf"><div class="head"><img src="spot-1.png" alt=""><h1>Books</h1></div></div>')
     stamp = f"{now:%Y%m%d%H%M%S}"
     nav = "".join(f'<td class="{name}"><a id="tab-{name}" onclick="{action}">{label}</a></td>' for name, label, action in TABS)
     write("index.html",
@@ -239,7 +240,7 @@ def build(config, load, out, now):
           '<script src="private.js"></script><script>placePrivate()</script>'
           '<script src="words.js"></script><script src="game.js"></script><script src="pairs.js"></script><script src="mines.js"></script><script src="facts.js"></script><script src="home.js"></script>'
           + ('<script src="device.js"></script>' if (ROOT / "static/device.js").exists() else "") +
-          '<script src="settings.js"></script><script src="wifi.js"></script><script src="app.js"></script>'
+          '<script src="settings.js"></script><script src="wifi.js"></script><script src="books.js"></script><script src="app.js"></script>'
           f'<script>watchStamp("{stamp}")</script></body></html>')
     # The Kindle checks for this file before it accepts an update.
     write("word.html", '<!DOCTYPE html><title>Moved</title><script>location.replace("index.html")</script>')
@@ -252,7 +253,7 @@ def build(config, load, out, now):
     write("pages.txt", "".join(whole(item, config["pages"]) for item in news))
     write("stamp.js", f'if(window.gotStamp){{gotStamp("{stamp}")}}')
 
-    # The offset is for a Kindle that does not know its own time zone.
+    # The greeting uses this offset, since the Kindle's own time zone may be wrong.
     facts = [[f["picture"], f["fact"]] for f in json.loads((ROOT / "facts.json").read_text(encoding="utf-8"))]
     write("facts.js", f"var FACTS={json.dumps(facts)};var ZONE={int(now.utcoffset().total_seconds() // 60)};")
 

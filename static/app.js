@@ -56,7 +56,7 @@
     again = doc && doc.id === name;
     if (doc) { pages[doc.id] = page; doc.style.display = 'none'; }
     doc = el(name);
-    tab = doc.className.indexOf('article') > 0 ? 'reads' : GAMES[name] ? 'word' : name === 'home' ? name : SHEETS[name] ? 'settings' : 'news';
+    tab = doc.className.indexOf('article') > 0 ? 'reads' : GAMES[name] ? 'word' : name === 'home' ? name : SHEETS[name] ? 'settings' : name === 'shelf' ? 'books' : 'news';
     if (tab === 'reads') { article = name; }
     document.body.className = doc.className.indexOf('fromnews') > 0 ? 'story' : tab;
     /* Pages that open from another one get a way back to it. */
@@ -65,11 +65,13 @@
     el('tab-news').className = tab === 'news' ? 'on' : '';
     el('tab-reads').className = tab === 'reads' ? 'on' : '';
     el('tab-word').className = tab === 'word' ? 'on' : '';
+    el('tab-books').className = tab === 'books' ? 'on' : '';
     if (GAMES[name]) { GAMES[name].show(); }
     if (name === 'home') { showHome(); }
     if (name === 'settings') { showSettings(); }
     if (name === 'networks') { showNetworks(); }
     if (name === 'password') { showPassword(); }
+    if (name === 'shelf') { showShelf(); }
     doc.style.display = 'block';
     lay();
     /* Lists and articles reopen where you left them; tapping the tab you are on starts over. */
