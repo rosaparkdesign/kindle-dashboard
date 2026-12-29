@@ -2,9 +2,24 @@
   "title": "The Daily Page",
   "news": [
     {
+      "name": "PBS News",
+      "url": "https://www.pbs.org/newshour/feeds/rss/headlines",
+      "count": 5
+    },
+    {
       "name": "BBC World",
       "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
-      "count": 12
+      "count": 5
+    },
+    {
+      "name": "Al Jazeera",
+      "url": "https://www.aljazeera.com/xml/rss/all.xml",
+      "count": 5
+    },
+    {
+      "name": "Positive News",
+      "url": "https://www.positive.news/feed/",
+      "count": 5
     }
   ],
   "reads": [
