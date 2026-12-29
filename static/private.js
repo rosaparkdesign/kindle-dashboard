@@ -6,8 +6,8 @@
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var KEEP = { p: 'p', li: 'p', blockquote: 'blockquote', h1: 'h2', h2: 'h2', h3: 'h3', h4: 'h3' };
   var SKIP = 'script|style|figure|figcaption|iframe|table|form|noscript|svg|button';
-  var BUTTONS = /^(subscribe( now)?|share|leave a comment|give a gift subscription|get more from .*|thanks for reading.*)$/i;
-  var found = [];
+  var BUTTONS = /^(subscribe( now)?|share|leave a comment|give a gift subscription|get more from .*|thanks for reading.*|(watch|read more|listen|more|related): .*)$/i;
+  var found = [], pages = {};
 
   function decode(text) {
     return text.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, function (all, code) {
@@ -40,6 +40,7 @@
       tag = quote ? 'blockquote' : 'p';
     }
     markup = markup.replace(/<!--[\s\S]*?-->/g, '').replace(new RegExp('<(' + SKIP + ')\\b[^>]*>[\\s\\S]*?</\\1>', 'gi'), ' ');
+    markup = markup.replace(/<(p|div|span)\b[^>]*class="[^"]*caption-text[^"]*"[^>]*>[\s\S]*?<\/\1>/gi, ' ');
     parts = markup.split(/(<[^>]*>)/);
     for (i = 0; i < parts.length; i++) {
       if (parts[i].charAt(0) !== '<') { lines[lines.length - 1] += parts[i]; continue; }
@@ -85,60 +86,38 @@
     if (text) { node.appendChild(document.createTextNode(text)); }
     return node;
   }
+  function addBlocks(doc, body, before) {
+    var i, j, node;
+    for (i = 0; i < body.length; i++) {
+      node = make(body[i][0]);
+      for (j = 0; j < body[i][1].length; j++) {
+        if (j) { node.appendChild(make('br')); }
+        node.appendChild(document.createTextNode(body[i][1][j]));
+      }
+      doc.insertBefore(node, before);
+    }
+  }
   function story(item, id, kind) {
-    var doc = make('div', 'doc ' + kind), byline = [item.source], i, j, node, end = make('img', 'end');
+    var doc = make('div', 'doc ' + kind), byline = [item.source], end = make('img', 'end');
     if (item.author && item.author !== item.source) { byline.push(item.author); }
     if (item.when) { byline.push(item.when); }
     doc.id = id;
     doc.setAttribute('data-title', item.title);
     doc.appendChild(make('h1', '', item.title));
     doc.appendChild(make('p', 'date', byline.join(' \u00b7 ')));
-    for (i = 0; i < item.body.length; i++) {
-      node = make(item.body[i][0]);
-      for (j = 0; j < item.body[i][1].length; j++) {
-        if (j) { node.appendChild(make('br')); }
-        node.appendChild(document.createTextNode(item.body[i][1][j]));
-      }
-      doc.appendChild(node);
-    }
+    addBlocks(doc, item.body, null);
     end.src = 'end.png';
     doc.appendChild(end);
     return doc;
   }
-  function row(item, id, topic) {
-    var link = make('a', 'item'), title = item.title;
-    if (title.length > 98) { title = title.slice(0, 98).replace(/\s\S*$/, '').replace(/[,.;:]+$/, '') + '\u2026'; }
-    link.href = '#' + id;
-    link.onclick = function () { return go(id); };
-    link.appendChild(make('b', '', title));
-    link.appendChild(make('span', '', topic ? topic + ' \u00b7 ' + item.source : item.source));
-    return link;
-  }
-  /* The build has already chosen one story for each topic. Does this one repeat a name or two words from any of them? */
-  function repeats(title, rows) {
-    var mine = title.replace(/['\u2019]s\b/g, '').match(/[A-Za-z\u00c0-\u00ff0-9]{4,}/g) || [], i, j, theirs, shared, named;
-    for (i = 0; i < rows.length; i++) {
-      theirs = ' ' + (rows[i].getAttribute('data-words') || '');
-      shared = named = 0;
-      for (j = 0; j < mine.length; j++) {
-        /* The first five letters, so that Cuban counts as Cuba. */
-        if (/^(trump|with|from|that|this|what|when|after|over|have|will|your|more|than|says|year|years|their|about)$/i.test(mine[j])) { continue; }
-        if (theirs.indexOf(' ' + mine[j].slice(0, mine[j].length > 5 ? 5 : 4).toLowerCase()) >= 0) {
-          shared++;
-          if (j && /^[A-Z]/.test(mine[j])) { named++; }
-        }
-      }
-      if (named || shared > 1) { return true; }
-    }
-    return false;
-  }
-  function listed(title, items) {
-    for (var i = 0; i < items.length; i++) { if (items[i].title === title) { return true; } }
-    return false;
-  }
   /* The sources take turns. */
-  function mix(kind) {
-    var out = [], n, i, more = true;
+  function mix(kind, shown) {
+    var out = [], n, i, j, left, more = true;
+    for (i = 0; i < found.length; i++) { /* no article that is already in News */
+      left = [];
+      for (j = 0; j < found[i].items.length; j++) { if (!shown.hasOwnProperty(found[i].items[j].title)) { left.push(found[i].items[j]); } }
+      found[i].items = left.slice(0, found[i].count);
+    }
     for (n = 0; more; n++) {
       more = false;
       for (i = 0; i < found.length; i++) {
@@ -155,18 +134,30 @@
     return out;
   }
   window.gotFeed = function (kind, source, count, xml) {
-    try { found.push({ kind: kind, items: read(kind, source, count, xml) }); } catch (e) { /* one odd feed must not take the page down */ }
+    try { found.push({ kind: kind, count: count, items: read(kind, source, count + 2, xml) }); } catch (e) { /* one odd feed must not take the page down */ }
   };
+  window.gotPage = function (link, markup) {
+    try { pages[link] = blocks(field(markup, ['content:encoded']) || markup); } catch (e) { /* the summary stays */ }
+  };
+  /* Swap a news summary for the full story, if the Kindle has it. */
+  function complete(doc) {
+    var body = pages.hasOwnProperty(doc.getAttribute('data-link')) ? pages[doc.getAttribute('data-link')] : [], node, next;
+    if (size(body) < 600) { return; }
+    for (node = doc.firstChild; node; node = next) {
+      next = node.nextSibling;
+      if (node.nodeName !== 'H1' && node.className !== 'date' && node.className !== 'end') { doc.removeChild(node); }
+    }
+    addBlocks(doc, body, all(doc, 'end')[0]);
+  }
   /* Put them among the stories already on the page. Two private articles go before each public one. */
   window.placePrivate = function () {
-    var view = document.getElementById('view'), list = document.getElementById('news'), word = document.getElementById('word');
-    var news = mix('news'), reads = mix('reads'), rows = all(list, 'item'), docs = all(view, 'article'), i, spot;
-    /* One longer read closes the first screen of news. Rows after it are spares. */
-    for (i = 0; i < news.length && (repeats(news[i].title, rows) || listed(news[i].title, reads)); i++) { /* look further */ }
-    if (i < news.length) {
-      list.insertBefore(row(news[i], 'pn0', 'Ideas'), rows[6] || null);
-      view.insertBefore(story(news[i], 'pn0', 'fromnews'), word);
+    var view = document.getElementById('view'), word = document.getElementById('word');
+    var docs = all(view, 'article'), stories = all(view, 'fromnews'), shown = {}, reads, i, spot;
+    for (i = 0; i < stories.length; i++) {
+      shown[stories[i].getAttribute('data-title')] = true;
+      complete(stories[i]);
     }
+    reads = mix('reads', shown);
     for (i = 0; i < reads.length; i++) {
       spot = docs[Math.floor(i / 2)] || word;
       view.insertBefore(story(reads[i], 'pr' + i, 'article'), spot);

@@ -4,6 +4,6 @@
 site=$(cd "$1" && pwd) || exit 1
 . "$(dirname "$0")/../kindle/daily/lib.sh"
 HOME_DIR=$(mktemp -d); TARGET=$site; LOG=$HOME_DIR/log.txt; PRIVATE_DIR=$HOME_DIR/private
-fetch_private "$site/private.txt"
+fetch_private "$site/private.txt" "$site/pages.txt"
 cat "$LOG"
 rm -rf "$HOME_DIR"

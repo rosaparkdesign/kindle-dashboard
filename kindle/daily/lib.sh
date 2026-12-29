@@ -55,8 +55,50 @@ PRIVATE_DIR="$HOME_DIR/private"
 PRIVATE_FRESH_FOR=10800
 js_text() { # Make a feed safe inside a JavaScript string, and leave out attributes, which are most of its size. $1: stories wanted.
 	tr '\n\r\t' '   ' | tr -d '\000-\010\013\014\016-\037' | sed -e 's/<\/item>/&\n/g' -e 's/<\/entry>/&\n/g' | head -n $(($1 + 3)) |
-		sed -e 's/<\([a-zA-Z][a-zA-Z0-9]*\) [^<>]*>/<\1>/g' -e 's/\\/\\\\/g' -e 's/"/\\"/g' \
-			-e "s/$(printf '\342\200\250')/ /g" -e "s/$(printf '\342\200\251')/ /g" | tr -d '\n'
+		sed -e 's/<\([a-zA-Z][a-zA-Z0-9]*\) [^<>]*>/<\1>/g' | js_escape
+}
+js_escape() {
+	tr -d '\000-\010\013\014\016-\037' | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' \
+		-e "s/$(printf '\342\200\250')/ /g" -e "s/$(printf '\342\200\251')/ /g" | tr -d '\n'
+}
+# The full text of the chosen news stories. $1 lists them: "name|address|text before the story|text after it".
+# Each is fetched once and kept while it is listed.
+fetch_pages() {
+	mkdir -p "$PRIVATE_DIR/pages"
+	: > /tmp/daily.kept
+	while IFS='|' read -r name address begin end; do
+		case "$address" in https://*) ;; *) continue ;; esac
+		[ -n "$begin" ] && [ -n "$end" ] || continue
+		file="$(printf '%s' "$name" | tr -c 'A-Za-z0-9' '_' | tail -c 100).js"
+		saved="$PRIVATE_DIR/pages/$file"
+		echo "$file" >> /tmp/daily.kept
+		if [ ! -s "$saved" ]; then
+			if curl -fsSL -m 25 --max-filesize 4000000 -o /tmp/daily.feed "$address" 2>> "$LOG"; then
+				tr '\n\r\t' '   ' < /tmp/daily.feed | BEGIN="$begin" END="$end" awk '{
+					i = index($0, ENVIRON["BEGIN"]); if (!i) exit
+					s = substr($0, i + length(ENVIRON["BEGIN"]))
+					j = index(s, ENVIRON["END"]); if (!j) exit
+					print substr(s, 1, j - 1) }' > /tmp/daily.part
+				if [ -s /tmp/daily.part ]; then
+					{
+						printf 'gotPage("%s","' "$(printf '%s' "$name" | tr -d '"\\')"
+						js_escape < /tmp/daily.part
+						printf '");\n'
+					} > /tmp/daily.one && cp /tmp/daily.one "$saved" && log "fetched story $name"
+				else
+					log "no story found in $address"
+				fi
+			else
+				log "could not fetch story $address"
+			fi
+			sleep 1 # be polite: several stories can come from one site
+		fi
+		[ -s "$saved" ] && cat "$saved" >> /tmp/daily.mine
+	done < "$1"
+	for saved in "$PRIVATE_DIR"/pages/*.js; do
+		[ -f "$saved" ] && ! grep -qxF "$(basename "$saved")" /tmp/daily.kept && rm -f "$saved"
+	done
+	rm -f /tmp/daily.part /tmp/daily.kept
 }
 fetch_private() {
 	mkdir -p "$PRIVATE_DIR"
@@ -81,6 +123,7 @@ fetch_private() {
 		fi
 		[ -s "$saved" ] && cat "$saved" >> /tmp/daily.mine
 	done < "$1"
+	[ -f "$2" ] && fetch_pages "$2"
 	cp /tmp/daily.mine "$PRIVATE_DIR/mine.js"
 	cp /tmp/daily.mine "$TARGET/mine.js"
 	rm -f /tmp/daily.feed /tmp/daily.one /tmp/daily.mine
@@ -113,7 +156,7 @@ update() {
 			rm -rf /mnt/us/daily/site.old
 			mkdir -p "$TARGET"
 			mv "$new/stamp.js" /tmp/daily.stamp
-			[ -f "$new/private.txt" ] && fetch_private "$new/private.txt"
+			[ -f "$new/private.txt" ] && fetch_private "$new/private.txt" "$new/pages.txt"
 			cp "$new"/* "$TARGET/" && cp /tmp/daily.stamp "$TARGET/stamp.js" # last, so the rest is ready
 			date +%s > /var/tmp/daily.updated
 			log "updated"

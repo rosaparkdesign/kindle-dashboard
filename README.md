@@ -4,6 +4,7 @@ A small set of static pages for the Kindle Paperwhite's built-in browser: headli
 
 - **Change what appears:** edit `feeds.json`. Any RSS feed with `<item>` entries works. Keep `full_text` false unless the source's licence allows republishing, because the published pages are public.
 - **News topics:** each news source has a `topic`. `curate.py` picks one story for each topic, in the order the topics first appear, and never the same subject twice.
+- **Full news stories:** the published pages hold only a summary. The Kindle fetches the full text of the chosen stories itself, from the source's feed, or from the story's page if the source is listed under `pages`, with the text that comes just before and after the story. `"signal": true` marks a source that only helps judge what is widely covered.
 - **Stories that may not be republished:** add `"private": true` to the source. They are left out of the published pages; the Kindle app fetches them itself, every three hours at most. `static/private.js` shows them.
 - **Change the game's words:** edit `answers.txt`.
 - **Try it locally:** `python3 build.py`, then open `public/index.html`. Add `--samples tests/samples` to build without a network.

@@ -2,12 +2,12 @@
 import argparse, html, json, math, shutil, sys, tarfile, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime
-from email.utils import parsedate_to_datetime
+from email.utils import format_datetime, parsedate_to_datetime
 from html.parser import HTMLParser
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from curate import choose, words
+from curate import choose
 
 ROOT = Path(__file__).parent
 CONTENT = "{http://purl.org/rss/1.0/modules/content/}encoded"
@@ -62,9 +62,25 @@ def shorten(text, limit):
     return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0].rstrip(",.;:") + "…"
 
 
+ATOM = "{http://www.w3.org/2005/Atom}"
+
+
+def rss_item(entry):
+    """An Atom entry in the shape of an RSS item, so the rest of parse() reads both."""
+    node = ET.Element("item")
+    link = next((x.get("href") for x in entry.iter(ATOM + "link") if x.get("rel", "alternate") == "alternate"), "")
+    published = entry.findtext(ATOM + "published") or entry.findtext(ATOM + "updated") or ""
+    for tag, text in (("title", entry.findtext(ATOM + "title")), ("link", link), ("description", entry.findtext(ATOM + "summary")),
+                      (CREATOR, (entry.findtext(f"{ATOM}author/{ATOM}name") or "").split(",")[0]),
+                      ("pubDate", published and format_datetime(datetime.fromisoformat(published)))):
+        ET.SubElement(node, tag).text = text
+    return node
+
+
 def parse(xml, feed):
     items = []
-    for node in ET.fromstring(xml).iter("item"):
+    root = ET.fromstring(xml)
+    for node in [*root.iter("item"), *map(rss_item, root.iter(ATOM + "entry"))]:
         summary = [(tag, text.removesuffix(" read article")) for tag, text in blocks(node.findtext("description"))]
         try:
             when = parsedate_to_datetime(node.findtext("pubDate") or "")
@@ -76,7 +92,8 @@ def parse(xml, feed):
             "author": (node.findtext(CREATOR) or "").strip(),
             "when": when, "source": feed["name"], "full_text": bool(feed.get("full_text")), "credit": feed.get("credit", ""),
             "summary": shorten(" ".join(t for _, t in summary), 220),
-            "body": blocks(node.findtext(CONTENT)) if feed.get("full_text") else summary,
+            "body": blocks(node.findtext(CONTENT)) if feed.get("full_text") else [("p", shorten(" ".join(t for _, t in summary), 400))],
+            "feed": feed["url"], "signal": bool(feed.get("signal")),
         })
     return [i for i in items if i["title"]][:feed.get("count", 40)]
 
@@ -114,9 +131,18 @@ TABS = (("news", "News", "return go('news')"), ("reads", "Articles", "return go(
 
 
 def row(item, name):
-    # data-words lets the Kindle keep its own stories off subjects that are already here.
-    return (f'<a class="item" href="#{name}" data-words="{e(" ".join(sorted(words(item["title"]))))}" onclick="return go(this.hash.slice(1))">'
+    return (f'<a class="item" href="#{name}" onclick="return go(this.hash.slice(1))">'
             f'<b>{e(shorten(item["title"], 98))}</b><span>{e(item["topic"])} · {e(item["source"])}</span></a>')
+
+
+def whole(item, sites):
+    """Where the Kindle finds the full story: name|address to fetch|text it starts after|text it ends before."""
+    site = sites.get(item["source"])
+    if site:
+        line = (item["link"], item["link"], site["start"], site["end"])
+    else:  # the feed itself holds the full text
+        line = (item["link"], item["feed"], f"<link>{item['link']}</link>", "</item>")
+    return "" if any("|" in x or "\n" in x for x in line) or not item["link"].startswith("https://") else "|".join(line) + "\n"
 
 
 def story(item, name, kind):
@@ -128,7 +154,7 @@ def story(item, name, kind):
     more = (f'<p class="site">{excerpt}The original is at {e(host)}.</p>'
             f'<p class="outside">{excerpt}<a href="{e(link)}"><u>Open the original page</u></a></p>') if link else ""
     credit = f'<p>{e(item["credit"])}</p>' if item["credit"] else ""
-    return (f'<div class="doc {kind}" id="{name}" data-title="{e(item["title"])}"><h1>{e(item["title"])}</h1>'
+    return (f'<div class="doc {kind}" id="{name}" data-title="{e(item["title"])}" data-link="{e(link)}"><h1>{e(item["title"])}</h1>'
             f'<p class="date">{e(byline)}</p>{body}{credit}{more}<img class="end" src="end.png" alt=""></div>')
 
 
@@ -171,6 +197,8 @@ def build(config, load, out, now):
     # The Kindle fetches these itself. Their stories must never be written here: these pages are public.
     write("private.txt", "".join(f"{kind}|{feed['name']}|{feed['count']}|{feed['url']}\n"
                                  for kind in ("news", "reads") for feed in config[kind] if feed.get("private")))
+    # Full news stories are for the Kindle's owner only, so it fetches those itself too.
+    write("pages.txt", "".join(whole(item, config["pages"]) for item in news))
     write("stamp.js", f'if(window.gotStamp){{gotStamp("{stamp}")}}')
 
     guesses = set((ROOT / "guesses.txt").read_text().split())

@@ -54,17 +54,19 @@ def choose(topics, now):
             sum(same(about[item["title"]], about[i["title"]]) for i in everything)
 
     hard = [i for label, feeds in topics[:3] for feed in feeds for i in feed]
-    chosen = []
+    chosen, used = [], []
     for number, (label, feeds) in enumerate(topics):
         best = None
         for preference, feed in enumerate(feeds):
             for place, item in enumerate(feed):
                 age = (now - item["when"]) / timedelta(days=1) if item["when"] else 9
-                if age > 5 or SKIP.search(item["title"]) or any(same(about[item["title"]], about[c["title"]]) for c in chosen):
+                # Signals only show what is widely covered. PBS shows are transcripts of television, not articles.
+                if item["signal"] or "/show/" in item["link"] or age > 7 or SKIP.search(item["title"]) or any(same(about[item["title"]], about[c["title"]]) for c in chosen):
                     continue
                 if label in LIGHT and any(h["title"] != item["title"] and same(about[item["title"]], about[h["title"]]) for h in hard):
                     continue
                 score = -0.1 * place - 0.8 * preference - (1.5 if number < 3 else 0.7) * age - (1.5 if MINOR.search(item["title"]) else 0)
+                score -= 0.8 * used.count(item["source"])
                 if number < 3:
                     sources, stories = coverage(item)
                     score += 2 * sources + min(stories, 12) * (0.5 if number == 0 else 0.1)
@@ -72,4 +74,5 @@ def choose(topics, now):
                     best = (score, item)
         if best:
             chosen.append({**best[1], "topic": label})
+            used.append(best[1]["source"])
     return chosen
