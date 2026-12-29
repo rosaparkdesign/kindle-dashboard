@@ -66,6 +66,7 @@ js_escape() {
 fetch_pages() {
 	mkdir -p "$PRIVATE_DIR/pages"
 	kept=" "
+	slot='{guardian-key}' # in a variable, because old shells can stumble over a brace inside ${}
 	while IFS='|' read -r name address begin end; do
 		case "$address" in https://*) ;; *) continue ;; esac
 		[ -n "$begin" ] && [ -n "$end" ] || continue
@@ -73,12 +74,12 @@ fetch_pages() {
 		saved="$PRIVATE_DIR/pages/$file"
 		kept="$kept$file "
 		real="$address"
-		case "$address" in *"{guardian-key}"*)
+		case "$address" in *"$slot"*)
 			# The key lives only on this Kindle, and is only ever sent to The Guardian. Its articles are not kept for longer than a day.
 			key=$(cat "$HOME_DIR/guardian-key.txt" 2>/dev/null | tr -cd 'A-Za-z0-9-')
 			case "$address" in "https://content.guardianapis.com/"*) ;; *) continue ;; esac
 			[ -n "$key" ] || { log "no Guardian key, skipping $name"; rm -f "$PRIVATE_DIR/pages/$file"; continue; }
-			real="${address%%"{guardian-key}"*}$key${address#*"{guardian-key}"}"
+			real="${address%%$slot*}$key${address#*$slot}"
 			[ -f "$saved" ] && [ $(($(date +%s) - $(date -r "$saved" +%s))) -ge 86400 ] && rm -f "$PRIVATE_DIR/pages/$file"
 		;; esac
 		if [ ! -s "$saved" ]; then
