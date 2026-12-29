@@ -1,0 +1,45 @@
+# Design
+
+Choices already made, mostly by trying them on the Kindle. Changing one is fine when both people agree.
+
+## The feel
+
+- It should feel like the owners' own device. No Kindle screens where we can avoid them: settings, Wi-Fi and the bookshelf are our own pages. The reading screen, system pop-ups and startup logo stay Amazon's.
+- Calm: lots of white, few choices, nothing that explains itself at length.
+- Hand-drawn: thin pen lines and small, friendly, original characters. Pixel art was considered and not chosen. Solemn news stories get no drawing.
+- One typeface everywhere: Familjen Grotesk. A serif was tried for News and removed.
+
+## Plain controls
+
+- The bottom bar is text only: News, Inspo, Games, Books. The current tab is black, the others grey. No boxes, fills or icons.
+- No arrows, page numbers, previews of the next article or separator lines. Two exceptions: thin lines between stories on the News page, and a back chevron on pages opened from another page.
+- Every screen has 44 px of room at the top.
+
+## Pages
+
+- **Home:** a greeting for the time of day, one fact and one drawing, centred. A tap brings a new fact. Three dots at the top right open the settings.
+- **News:** a strict, filled newspaper grid with the date as its title, photos where available, and a refresh button. One screen, seven stories, one per topic. Each opens the **full article**, never a summary.
+- **Inspo:** articles, with art and design works mixed in. The source sits at the top left, above the title. A work shows its picture in the middle, then title, maker, year, place and why it matters.
+- **Games:** five-letter word, memory pairs, Minesweeper. An unfinished game is kept; a finished one gives way to a new one. The button for another word is called "Another". Never show the words "practice word".
+- **Settings:** each row shows its present value on the right.
+- **Sleep:** eight drawings, `static/sleep-0.png` to `sleep-7.png`.
+
+## Gestures
+
+- A tap on the top 72 px goes home from anywhere, so put nothing else to tap there. Only the back chevron, the three dots and News's refresh button are exceptions.
+- In an article, tap the right side to turn the page and the left side to go back.
+- In Inspo, swipe up or tap the bottom quarter for the next piece.
+- Kindle apps get no touch or drag events. Swipes arrive through `kindle.gestures.onswipe`, which `kindle/daily/config.xml` turns on.
+- Long press isn't known to work, which is why Minesweeper has a Dig / Flag switch.
+
+## Limits of the screen
+
+- 758x1024, greyscale, slow e-ink. It must also fit 758x905.
+- Avoid animation and needless redraws: they flicker.
+- Tap targets should be about 10 mm (86 px) or more.
+- Sleep pictures must be exactly 758x1024, 8-bit grey, with no transparency.
+- Drawings come from `art/*.js`. Edit those and run them, for example `node art/ink.js`. Don't edit the PNG files by hand.
+
+## The simulator
+
+Keep it bare: the Kindle's screen, centred, and only the controls it needs. No drawing of the device and no explanations.

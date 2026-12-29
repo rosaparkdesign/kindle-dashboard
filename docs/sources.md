@@ -1,0 +1,49 @@
+# News, articles and art
+
+## Rules
+
+- **Real content only.** Nothing made up, and no AI summaries: the owners considered them and chose full articles.
+- **The site is public, so it never holds full articles or news photos.** It holds headlines, short descriptions and addresses. The Kindle fetches the rest for its owners. That is what `private`, `pages` and `photos.txt` are for.
+- **Respect a refusal.** If a site blocks automated requests or its terms forbid them, leave it out. Don't work around it.
+- No paywalled or partly paid sources.
+
+## News
+
+`feeds.json` lists the feeds by topic. `curate.py` and `static/pick.js` pick one story per topic, never the same subject twice, and only stories that can be read to the end.
+
+- Stories come from PBS News, The Guardian, Stateline, ProPublica, KFF Health News, Grist and The Conversation.
+- The BBC and Al Jazeera only signal what is widely covered (`"signal": true`). Their stories are not shown. Al Jazeera's terms ban automated reading of its pages.
+- **The Guardian** needs a free personal key, limited to 500 requests a day. It is only in `daily/guardian-key.txt` on the Kindle. `{guardian-key}` in `feeds.json` is a placeholder that the Kindle fills in. Never replace it with the key.
+- **ProPublica** forbids automated republishing, so its text is only ever fetched by the Kindle.
+- Photos: `"photos": false` leaves out a source's photos, as for The Guardian, whose photo terms nobody has checked. The photo rules of Grist, Stateline and KFF haven't been checked either.
+
+## Articles in Inspo
+
+- The Creative Independent and Reasons to be Cheerful set the tone, with two pieces each.
+- One piece each comes from Escaping Flatland, Mostly Aesthetics, The Marginalian and Dear Somebody.
+- The mix should stay warm and curious, with some philosophy. Poetry Unbound and Raptitude were tried and removed.
+
+Checked and possible: Design Observer, Colossal, Noema, JSTOR Daily, Open Culture, Atlas Obscura, Tiny Buddha, Paris Review Daily.
+
+## Already ruled out
+
+| Source | Why |
+| --- | --- |
+| NPR, Positive News, Hyperallergic, Print, Rattle, Zen Habits | refuse automated requests |
+| Electric Literature | terms bar automated downloads |
+| Aeon, Quanta, Undark, Knowable, Public Domain Review, Craig Mod | the feed holds only excerpts |
+| Austin Kleon, Experimental History, Creative Fuel | some posts are paid |
+| Medium (Human Parts) | about half the stories were cut off |
+| New York Times API | closing, no new keys |
+| NewsAPI, GNews, NewsData | no full text, or a day late |
+
+These were checked in December 2026.
+
+## Art and design works
+
+- `works.json` lists 30 works, with pictures in `works/`. `static/works.js` shows four a day, two of each kind, chosen by date.
+- Only public domain or CC0 pictures, because the site is public. That rules out most design after about 1930.
+- Good sources: the Art Institute of Chicago (`api.artic.edu`) and the Cleveland Museum of Art (`openaccess-api.clevelandart.org`). Wikimedia Commons limits requests, so go slowly.
+- Each entry needs `kind` (Art or Design), `title`, `maker`, `year`, `place`, `why`, `image`, `credit`, `source` and `more`. Write `why` from the pages in `source` and `more`, not from memory.
+- The whole download is about 1.9 MB, so keep pictures small.
+- Facts on the home page work the same way: each entry in `facts.json` names the source it was checked against.

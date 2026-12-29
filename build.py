@@ -330,5 +330,8 @@ if __name__ == "__main__":
     args.add_argument("--timezone", default="America/Los_Angeles")
     args.add_argument("--samples", type=Path, help="folder of saved feeds to use instead of the network")
     args = args.parse_args()
-    loader = (lambda f: (args.samples / f"{f['name']}.xml").read_bytes()) if args.samples else fetch
+    def sample(feed):  # sources without a saved feed use invented stories, so there is always something to show
+        path = args.samples / f"{feed['name']}.xml"
+        return (path if path.exists() else args.samples / "Sample.xml").read_bytes()
+    loader = sample if args.samples else fetch
     build(json.loads((ROOT / "feeds.json").read_text()), loader, args.out, datetime.now(ZoneInfo(args.timezone)))

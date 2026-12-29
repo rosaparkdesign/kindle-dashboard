@@ -1,6 +1,8 @@
 # Kindle dashboard
 
-A small set of static pages for the Kindle Paperwhite's built-in browser: headlines, longer reads and three games (five-letter word, memory pairs, minesweeper). Nothing is installed on the Kindle.
+A small set of static pages for the Kindle Paperwhite's built-in browser: headlines, longer reads and three games (five-letter word, memory pairs, minesweeper). They also run as a full-screen app on a jailbroken Kindle.
+
+Working on this with a coding agent? It should start with [AGENTS.md](AGENTS.md). [STATUS.md](STATUS.md) says what is on the shared Kindle and what is still untested.
 
 - **Change what appears:** edit `feeds.json`. Any RSS feed with `<item>` entries works. Keep `full_text` false unless the source's licence allows republishing, because the published pages are public.
 - **News topics:** each news source has a `topic`. `curate.py` picks one story for each topic, in the order the topics first appear, and never the same subject twice. `static/front.js` lays them out as a newspaper page.
@@ -10,10 +12,10 @@ A small set of static pages for the Kindle Paperwhite's built-in browser: headli
 - **Stories that may not be republished:** add `"private": true` to the source. They are left out of the published pages; the Kindle app fetches them itself, every three hours at most. `static/private.js` shows them.
 - **Home page:** a greeting for the time of day and a fact, new each day and at each tap, from `facts.json`, each with the source it was checked against. `picture` names a drawing from `art/home.js`.
 - **Change the game's words:** edit `answers.txt`.
-- **Try it locally:** `python3 build.py`, then open `public/index.html`. Add `--samples tests/samples` to build without a network.
+- **Try it locally:** `python3 build.py`, then open `public/index.html`. Add `--samples tests/samples` to build with invented stories, without a network.
 - **Art and design works:** `works.json` lists them, with their pictures in `works/`. Four a day appear among the articles. This site is public, so use only pictures that anyone may republish.
 - **Change the pictures:** edit `art/ink.js` (small drawings), `art/home.js` (home page) or `art/sleep.js` (sleep screens, exactly 758x1024 in grey), then run it to redraw them into `static/`.
-- **Time zone:** `build.py --timezone`, Los Angeles by default. The home page's greeting goes by the Kindle's own clock, and by this zone only if the Kindle has none set.
+- **Time zone:** `build.py --timezone`, Los Angeles by default. The home page's greeting goes by this zone, because the Kindle's own may be wrong.
 
 Everything is one page, `index.html`, so moving around never reloads. It opens on the home page, and tapping the top edge of the screen always goes back there. News lists seven stories on one screen; Inspo shows one at a time, swipe up for the next and sideways to keep reading.
 
@@ -47,4 +49,4 @@ While the Kindle sleeps it shows `static/sleep-*.png`. They are laid over its ow
 
 `simulator/` wraps the built pages in a clickable Kindle at the device's real screen size, to try a design before it is published:
 
-    python3 build.py --out public && python3 simulator/build.py public /tmp/simulator
+    python3 build.py --out public && python3 simulator/build.py /tmp/simulator ink=public
