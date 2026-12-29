@@ -1,7 +1,6 @@
 /* Old WebKit: no flexbox, grid, variables or animation. Sizes are in em; head.js sets the base. */
 @font-face{font-family:Familjen;font-weight:normal;src:url(familjen-grotesk-500.ttf)}
 @font-face{font-family:Familjen;font-weight:bold;src:url(familjen-grotesk-700.ttf)}
-@font-face{font-family:Headline;src:url(instrument-serif.ttf)}
 html,body{margin:0;padding:0;background:#fff;color:#000}
 body{font-family:Familjen,Helvetica,sans-serif;font-size:27px;line-height:1.4}
 /* The Kindle draws a box around whatever was tapped last, unless told not to. */
@@ -48,8 +47,8 @@ blockquote{margin:0 0 .85em;padding-left:1em;border-left:2px solid #000}
 
 /* News: a front page. front.js places every block; the thin lines run in the middle of the gaps. */
 #news{position:relative;overflow:hidden}
-#probe{position:absolute;left:0;top:0;visibility:hidden;font:40px Headline,monospace}
-#today{position:absolute;left:0;right:0;top:0;height:68px;padding:0;font-family:Headline,Georgia,serif;font-size:56px;line-height:62px;letter-spacing:-.01em;border-bottom:4px solid #000}
+#probe{position:absolute;left:0;top:0;visibility:hidden;font:40px Familjen,monospace}
+#today{position:absolute;left:0;right:0;top:0;height:68px;padding:0;font-size:50px;line-height:62px;border-bottom:4px solid #000}
 #renew{display:none;position:absolute;right:0;top:0;height:68px;cursor:pointer;line-height:66px}
 #renew.on{display:block}
 #renew span{font-size:18px;color:#444}
@@ -58,7 +57,7 @@ blockquote{margin:0 0 .85em;padding-left:1em;border-left:2px solid #000}
 .item.beside{border-left:1px solid #000}
 .item.under{border-top:1px solid #000}
 .item b,.item span,.item i,.item u,.item em,.item small{position:absolute;display:block;font-weight:normal;font-style:normal;text-decoration:none}
-.item b{font-family:Headline,Georgia,serif}
+.item b{letter-spacing:-.02em}
 .item span{font-size:16px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#444}
 .item i{font-size:18px;line-height:23px}
 .item u{background:#ddd no-repeat 50% 35%;-webkit-background-size:cover;background-size:cover}

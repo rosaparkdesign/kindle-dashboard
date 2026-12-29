@@ -229,13 +229,16 @@
   };
   /* done hears 'new', 'same' or 'failed'. */
   function again(done) {
-    var id = wanted;
+    var id = wanted, began, loaded;
     function end(how) { busy = false; feeds = null; if (how !== 'failed' && id) { try { localStorage.picked = id; } catch (e) { /* it chooses again next time */ } } done(how); }
     busy = true;
     feeds = {};
+    began = new Date().getTime();
     load('feeds.js', function () {
       var picks, pages = [], photos = [], other = false, i;
+      loaded = new Date().getTime();
       try { picks = pickNews(); } catch (e) { picks = []; }
+      if (DEVICE.note) { DEVICE.note('chose ' + picks.length + ' stories: feeds took ' + (loaded - began) / 1000 + ' s, choosing ' + (new Date().getTime() - loaded) / 1000 + ' s'); }
       if (picks.length < 4) { end('failed'); return; }
       for (i = 0; i < picks.length; i++) {
         pages.push(picks[i].line);

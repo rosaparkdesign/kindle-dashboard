@@ -69,7 +69,7 @@
   }
   function fill(item, spot, x, y, width, height) {
     var way = spot[4], picture = way && photo(item), big = spot[2] > 1 && spot[3] > 1, title = part(item, 'b'), label = part(item, 'span'), more = part(item, 'i');
-    var frame = part(item, 'u'), credit = part(item, 'small'), left = spot[0] ? HALF : 0, top = spot[1] ? 11 : 14, room, wide, tall, bottom;
+    var frame = part(item, 'u'), credit = part(item, 'small'), left = spot[0] ? HALF : 0, top = spot[1] ? 11 : 14, room, wide, tall, bottom, moved;
     var inner = width - left - (spot[0] + spot[2] < 3 ? HALF : 0), dark = way === 'top' && !picture;
     item.className = 'item' + (spot[0] ? ' beside' : '') + (spot[1] ? ' under' : '') + (dark ? ' dark' : '');
     box(item, x, y, width - (spot[0] ? 1 : 0), height - (spot[1] ? 1 : 0));
@@ -98,11 +98,15 @@
     box(label, left, top, inner);
     top += 23;
     room = bottom - top;
-    words(title, left, top, inner, big ? (dark ? [64, 58, 52, 46, 42] : [48, 44, 40, 37]) : spot[3] > 1 ? [34, 31, 29, 27, 25] : inner > 300 ? [36, 33, 30, 28] : [32, 30, 28, 26, 24], big ? Math.floor(room * 0.72) : room);
+    words(title, left, top, inner, big ? (dark ? [56, 51, 46, 41, 37] : [42, 38, 35, 32]) : spot[3] > 1 ? [29, 27, 25, 23, 21] : inner > 300 ? [31, 28, 26, 24] : [27, 25, 23, 21], big ? Math.floor(room * 0.72) : room);
     top += title.offsetHeight + 7;
     room = bottom - top;
     more.style.display = room >= 46 && inner > 180 ? 'block' : 'none';
     if (room >= 46) { box(more, left, top, inner); trim(more, Math.floor(room / 23) * 23); }
+    else if (picture && way === 'top' && room > 7) { /* the photo takes what is left, so the block is full */
+      frame.style.height = tall + room + 'px';
+      for (moved = [credit, label, title]; moved.length;) { more = moved.pop(); more.style.top = (parseInt(more.style.top, 10) || 0) + room + 'px'; }
+    }
   }
   window.fitNews = function (height) {
     var items = rows(), plan = PLANS[Math.min(7, items.length)], total = el('news').offsetWidth, i, spot, down = height - MAST;
@@ -121,7 +125,7 @@
     day = DAYS[day.getUTCDay()] + ', ' + MONTHS[day.getUTCMonth()] + ' ' + day.getUTCDate();
     if (el('today').innerHTML !== day) { el('today').innerHTML = day; }
   };
-  /* Text can only be measured once the headline font is there. Load it at once, and lay the page out again when it arrives. */
+  /* Text can only be measured once the page's font is there. Load it at once, and lay the page out again when it arrives. */
   (function () {
     var probe = document.createElement('span'), first, tries = 0, timer;
     probe.id = 'probe';
