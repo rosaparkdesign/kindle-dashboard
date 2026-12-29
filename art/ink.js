@@ -88,16 +88,19 @@ const pics = {
   sad: [160, 190, egg(dot(66, 92) + dot(96, 92) + nose + `<path d="M68 126 Q80 114 94 125"/><path d="M57 82 L70 77 M91 77 L104 82"/>`,
     `<path d="M38 116 Q24 132 27 154"/><path d="M122 116 Q137 132 134 154"/>`)],
   end: [100, 106, cup],
+  // Buttons, drawn without the wobble.
+  back: [24, 40, '<path d="M20 4 L4 20 L20 36" stroke-width="3.6"/>', true],
+  dots: [10, 38, dot(5, 5, 3.6) + dot(5, 19, 3.6) + dot(5, 33, 3.6), true],
 };
 
 (async () => {
   const browser = await chromium.launch();
   const tab = await browser.newPage();
-  for (const [name, [w, h, art]] of Object.entries(pics)) {
+  for (const [name, [w, h, art, plain]] of Object.entries(pics)) {
     await tab.setViewportSize({ width: w, height: h });
     await tab.setContent(`<body style="margin:0"><svg width="${w}" height="${h}" fill="none" stroke="#000" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" style="display:block">
       <filter id="w" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="4.5" xChannelSelector="R" yChannelSelector="G"/></filter>
-      <g filter="url(#w)">${art}</g></svg>`);
+      <g ${plain ? '' : 'filter="url(#w)"'}>${art}</g></svg>`);
     await tab.screenshot({ path: path.join(out, name + '.png') });
   }
   await browser.close();

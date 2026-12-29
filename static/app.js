@@ -2,7 +2,7 @@
    Long docs turn like book pages, which suits e-ink better than scrolling. */
 (function () {
   var ROWS = 7, SPOTS = 7, EDGE = 72; /* a tap this close to the top goes home */
-  var doc, page = 0, pages = {}, article, swiped = 0, view, spacer, starts, ends, height;
+  var parent, doc, page = 0, pages = {}, article, swiped = 0, view, spacer, starts, ends, height;
   function now() { return new Date().getTime(); }
   function el(id) { return document.getElementById(id); }
 
@@ -58,6 +58,9 @@
     tab = doc.className.indexOf('article') > 0 ? 'reads' : GAMES[name] ? 'word' : name === 'home' || name === 'settings' ? name : 'news';
     if (tab === 'reads') { article = name; }
     document.body.className = doc.className.indexOf('fromnews') > 0 ? 'story' : tab;
+    /* Pages that open from another one get a way back to it. */
+    parent = document.body.className === 'story' ? 'news' : tab === 'settings' ? 'home' : tab === 'word' && name !== 'games' ? 'games' : '';
+    el('top').className = parent ? 'on' : '';
     el('tab-news').className = tab === 'news' ? 'on' : '';
     el('tab-reads').className = tab === 'reads' ? 'on' : '';
     el('tab-word').className = tab === 'word' ? 'on' : '';
@@ -71,6 +74,7 @@
     show();
     return false;
   };
+  window.back = function () { return go(parent || 'home'); };
   window.turn = function (by) {
     var to = Math.max(0, Math.min(starts.length - 1, page + by));
     if (to !== page) { page = to; show(); }
@@ -86,7 +90,7 @@
   function swipe(dx, dy) {
     var sideways = Math.abs(dx) > Math.abs(dy), by = (sideways ? dx : dy) < 0 ? 1 : -1, kind = document.body.className;
     if (kind === 'reads' && !sideways) { follow(by); }
-    else if (kind === 'story' && sideways && by < 0 && page === 0) { go('news'); }
+    else if ((kind === 'story' || kind === 'settings') && sideways && by < 0 && page === 0) { back(); }
     else { turn(by); }
   }
   window.swipe = swipe;
@@ -105,9 +109,9 @@
   }
   function listen() {
     var x, y;
-    /* First of all: the top edge leads home from anywhere. Only the Back and Settings labels keep their own taps. */
+    /* First of all: the top edge leads home from anywhere. Only the back arrow and the three dots keep their own taps. */
     document.addEventListener('click', function (e) {
-      if (e.clientY >= EDGE || now() - swiped < 600 || e.target.parentNode === el('top') || e.target === el('gear')) { return; }
+      if (e.clientY >= EDGE || now() - swiped < 600 || el('top').contains(e.target) || el('gear').contains(e.target)) { return; }
       e.preventDefault();
       e.stopPropagation();
       if (doc.id !== 'home') { go('home'); }

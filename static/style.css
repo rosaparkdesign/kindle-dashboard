@@ -9,9 +9,10 @@ a{color:#000;text-decoration:none;-webkit-tap-highlight-color:rgba(0,0,0,0)}
 table{border-collapse:collapse;width:100%}
 td{vertical-align:top;padding:0}
 
-/* A back button on news stories, the page, and the tabs. Heights are fixed; app.js reads them. */
+/* A back arrow on pages that open from another one, the page, and the tabs. Heights are fixed; app.js reads them. */
 #top{display:none}
-#top a{display:block;width:180px;height:72px;line-height:78px;padding-left:1.3em}
+#top a{display:block;width:100px;height:72px;padding-left:1.3em;cursor:pointer}
+#top img{display:block;height:36px;padding-top:20px}
 #view{padding:0 1.3em}
 #bar{background:#fff}
 #bar table{table-layout:fixed}
@@ -22,9 +23,12 @@ td{vertical-align:top;padding:0}
 .offline #bar .books{display:table-cell}
 .js body{overflow:hidden}
 .js .doc{display:none}
-.js .story #top{display:block;position:absolute;top:0;left:0;right:0}
+.js #top.on{display:block;position:absolute;top:0;left:0;z-index:1}
 .js #view{position:absolute;top:0;left:0;right:0;bottom:84px;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
-.js .story #view{top:72px}
+.js .story #view,.js .settings #view{top:72px}
+.settings .head{height:112px}
+.settings .head h1{padding-top:14px}
+.settings .head img{margin-top:0}
 .js #bar{position:absolute;left:0;right:0;bottom:0;height:76px}
 #mask{position:absolute;left:0;right:0;bottom:84px;height:0;background:#fff}
 .word #mask{display:none}
@@ -57,8 +61,9 @@ blockquote{margin:0 0 .85em;padding-left:1em;border-left:2px solid #000}
 /* Room for three lines, so the greeting and drawing stay put when the fact changes. */
 #fact{width:19em;min-height:4.05em;margin:0 auto;font-size:1.05em;color:#444}
 
-/* Settings: the word at the top right of the home page, and a page of large rows. settings.js sets their height. */
-#gear{display:none;position:absolute;top:0;right:0;width:210px;height:96px;line-height:92px;padding-right:1.3em;text-align:right;color:#999;cursor:pointer;z-index:1;-webkit-box-sizing:border-box;box-sizing:border-box}
+/* Settings: three dots at the top right of the home page, and a page of large rows. settings.js sets their height. */
+#gear{display:none;position:absolute;top:0;right:0;width:120px;height:100px;cursor:pointer;z-index:1}
+#gear img{position:absolute;top:26px;right:1.3em}
 .home #gear.on{display:block}
 .set{overflow:hidden;font-size:1.15em}
 .set b{float:left;font-weight:normal}
