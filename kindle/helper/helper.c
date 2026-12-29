@@ -15,7 +15,7 @@
 #include <sys/time.h>
 #include <unistd.h>
 
-#define MOST 8192
+#define MOST 61440 /* less than a pipe holds */
 
 static void answer(int to, const char *status) {
 	char head[256];

@@ -47,7 +47,42 @@ case "$1" in
 		;;
 	refresh)
 		log "asked for new stories"
+		echo busy > $RESULT
 		(update now) < /dev/null > /dev/null 2>&1 &
+		echo '"ok"'
+		;;
+	result) # of a refresh or a pick, which can take minutes, so the page asks again and again
+		case "$(cat $RESULT 2>/dev/null)" in new) echo '"new"' ;; same) echo '"same"' ;; ok) echo '"ok"' ;; busy) echo '"busy"' ;; *) echo '"failed"' ;; esac
+		;;
+	pick)
+		# The page chose its own front page. Lines start with S for a story, P for a photo and D for what the page wants back.
+		mkdir -p "$PICKED"
+		: > "$PICKED/pages.new"
+		: > "$PICKED/photos.new"
+		data=""
+		while IFS= read -r line; do
+			case "$line" in
+				"S "*) printf '%s\n' "${line#S }" >> "$PICKED/pages.new" ;;
+				"P "*) printf '%s\n' "${line#P }" >> "$PICKED/photos.new" ;;
+				"D "*) data=${line#D } ;;
+			esac
+		done
+		[ -s "$PICKED/pages.new" ] && [ -n "$data" ] || { log "an empty choice came in"; exit; }
+		echo busy > $RESULT
+		(
+			waited=0
+			while ! mkdir /tmp/daily.lock 2>/dev/null; do # an update is running
+				sleep 2
+				waited=$((waited + 2))
+				[ $waited -lt 180 ] || { echo failed > $RESULT; exit; }
+			done
+			printf 'if(window.gotChoice){gotChoice(%s)}\n' "$data" > "$PICKED/choice.new"
+			for part in pages.txt photos.txt choice.js; do mv "$PICKED/${part%.*}.new" "$PICKED/$part"; done
+			log "the page chose $(wc -l < "$PICKED/pages.txt") stories and $(wc -l < "$PICKED/photos.txt") photos"
+			fetch_private "$TARGET/private.txt" "" ""
+			echo ok > $RESULT
+			rmdir /tmp/daily.lock
+		) < /dev/null > /dev/null 2>&1 &
 		echo '"ok"'
 		;;
 	restart)
