@@ -1,7 +1,7 @@
 /* ES5 only. One page holds everything: the news list, each story, and the game; one "doc" shows at a time.
    Long docs turn like book pages, which suits e-ink better than scrolling. */
 (function () {
-  var ROWS = 7, SPOTS = 7, EDGE = 72; /* a tap this close to the top goes home */
+  var STORIES = 7, SPOTS = 7, EDGE = 72; /* a tap this close to the top goes home */
   var SHEETS = { settings: 'home', networks: 'settings', password: 'networks' }; /* settings pages, and where each leads back to */
   var parent, doc, page = 0, pages = {}, article, swiped = 0, view, spacer, starts, ends, height;
   function now() { return new Date().getTime(); }
@@ -38,7 +38,7 @@
   function lay() {
     height = view.clientHeight;
     spacer.style.height = height + 'px'; /* room for the last page to start where it should */
-    if (doc.id === 'news') { doc.style.fontSize = Math.floor((height - doc.firstChild.offsetHeight) / ROWS) + 'px'; }
+    if (doc.id === 'news') { fitNews(height); }
     if (GAMES[doc.id]) { GAMES[doc.id].fit(height); }
     if (doc.id === 'home') { doc.firstChild.style.height = height + 'px'; }
     if (doc.id === 'settings') { fitSettings(height); }
@@ -78,6 +78,7 @@
     if (GAMES[name]) { GAMES[name].show(); }
     if (name === 'home') { showHome(); }
     if (name === 'settings') { showSettings(); }
+    if (name === 'news') { showNews(); }
     if (name === 'networks') { showNetworks(); }
     if (name === 'password') { showPassword(); }
     if (name === 'shelf') { showShelf(); }
@@ -125,9 +126,9 @@
   }
   function listen() {
     var x, y;
-    /* First of all: the top edge leads home from anywhere. Only the back arrow and the three dots keep their own taps. */
+    /* First of all: the top edge leads home from anywhere. Only the back arrow, the three dots and News's refresh button keep their own taps. */
     document.addEventListener('click', function (e) {
-      if (e.clientY >= EDGE || now() - swiped < 600 || el('top').contains(e.target) || el('gear').contains(e.target)) { return; }
+      if (e.clientY >= EDGE || now() - swiped < 600 || el('top').contains(e.target) || el('gear').contains(e.target) || el('renew').contains(e.target)) { return; }
       e.preventDefault();
       e.stopPropagation();
       if (doc.id !== 'home') { go('home'); }
@@ -186,7 +187,7 @@
     view = el('view');
     spacer = document.createElement('div');
     view.appendChild(spacer);
-    for (rows = el('news').childNodes; rows.length > ROWS + 1;) { el('news').removeChild(rows[ROWS + 1]); } /* a title, then one screen of news */
+    for (rows = el('news').querySelectorAll('.item'), i = STORIES; i < rows.length; i++) { el('news').removeChild(rows[i]); } /* one front page */
     /* A small drawing opens each newsletter, a different set each day. Reported pieces (r0...) can be grim, so they get none. */
     for (pieces = document.querySelectorAll('.article[id^=pr]'), i = 0; i < pieces.length; i++) {
       picture = document.createElement('img');

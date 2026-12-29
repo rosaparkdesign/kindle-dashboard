@@ -11,6 +11,7 @@ from curate import choose
 
 ROOT = Path(__file__).parent
 CONTENT = "{http://purl.org/rss/1.0/modules/content/}encoded"
+MEDIA = "{http://search.yahoo.com/mrss/}"
 CREATOR = "{http://purl.org/dc/elements/1.1/}creator"
 KEEP = {"p": "p", "blockquote": "blockquote", "h1": "h2", "h2": "h2", "h3": "h3", "h4": "h3", "li": "p"}
 SKIP = {"script", "style", "figure", "figcaption", "iframe", "table", "form", "noscript"}
@@ -65,13 +66,45 @@ def shorten(text, limit):
 ATOM = "{http://www.w3.org/2005/Atom}"
 
 
+def photo_name(link, address):
+    """The same name in static/pick.js. Only the Kindle ever fetches the photo itself: this site is public."""
+    number = 5381
+    for letter in link:
+        number = (number * 33 + ord(letter)) % 4294967296
+    return f"photo-{number:08x}" + (".png" if ".png" in address.lower() else ".jpg")
+
+
+def picture(node, markup):
+    """The address of the photo a feed names for its story, and the credit it gives."""
+    address = next((x.get("url") for x in node.iter() if x.tag in (MEDIA + "content", MEDIA + "thumbnail", "enclosure") and x.get("url")), "")
+    credit = node.findtext(".//" + MEDIA + "credit") or ""
+    if not address:
+        found = re.search(r'<img\b[^>]*?\ssrc="([^"]+)"', markup)
+        if found:
+            address = html.unescape(found[1])
+            caption = re.match(r"(?:(?!<img\b|</figure>).)*?<figcaption\b[^>]*>(.*?)</figcaption>", markup[found.end():], re.S)
+            credit = crediting(caption[1]) if caption else ""
+    if not re.match(r"https://[^|\s]+$", address) or not re.search(r"\.(jpe?g|png)\b", address, re.I) or "|" in address:
+        return "", ""
+    if address.startswith("https://grist.org/") and "?" not in address:  # else it can be the photographer's original
+        address += "?w=1024&quality=75"
+    return address, " ".join(credit.split())[:80]
+
+
+def crediting(caption):
+    """A caption's last part names the photographer."""
+    part = re.findall(r"<cite\b[^>]*>(.*?)</cite>", caption, re.S) or re.findall(r"<span\b[^>]*>(.*?)</span>", caption, re.S)[1:]
+    text = " ".join(html.unescape(re.sub(r"<[^>]*>", "", part[-1] if part else caption)).split())
+    return text if part else re.split(r"(?<=[a-z0-9\"”]\.) ", text)[-1]
+
+
 def rss_item(entry):
     """An Atom entry in the shape of an RSS item, so the rest of parse() reads both."""
     node = ET.Element("item")
     link = next((x.get("href") for x in entry.iter(ATOM + "link") if x.get("rel", "alternate") == "alternate"), "")
     published = entry.findtext(ATOM + "published") or entry.findtext(ATOM + "updated") or ""
     for tag, text in (("title", entry.findtext(ATOM + "title")), ("link", link), ("description", entry.findtext(ATOM + "summary")),
-                      (CREATOR, (entry.findtext(f"{ATOM}author/{ATOM}name") or "").split(",")[0]),
+                      ("content", entry.findtext(ATOM + "content")), (CREATOR, (entry.findtext(f"{ATOM}author/{ATOM}name") or "").split(",")[0]),
                       ("pubDate", published and format_datetime(datetime.fromisoformat(published)))):
         ET.SubElement(node, tag).text = text
     return node
@@ -86,7 +119,9 @@ def parse(xml, feed):
             when = parsedate_to_datetime(node.findtext("pubDate") or "")
         except (TypeError, ValueError):
             when = None
+        photo, photo_credit = picture(node, node.findtext(CONTENT) or node.findtext("content") or "") if feed.get("photos", True) else ("", "")
         items.append({
+            "photo": photo, "photo_credit": photo_credit,
             "title": " ".join(html.unescape(node.findtext("title") or "").split()),
             "link": (node.findtext("link") or "").strip(),
             "author": (node.findtext(CREATOR) or "").strip(),
@@ -144,8 +179,10 @@ def setting(name, label):
 
 
 def row(item, name):
-    return (f'<a class="item" href="#{name}" onclick="return go(this.hash.slice(1))">'
-            f'<b>{e(shorten(item["title"], 98))}</b><span>{e(item["topic"])} · {e(item["source"])}</span></a>')
+    """front.js lays these out as a newspaper page; static/pick.js makes the same rows from what the Kindle chose."""
+    photo = photo_name(item["link"], item["photo"]) if item["photo"] else ""
+    return (f'<a class="item" href="#{name}" data-topic="{e(item["topic"])}" data-source="{e(item["source"])}" data-photo="{photo}" onclick="return go(this.hash.slice(1))">'
+            f'<em></em><u></u><small>{e(item["photo_credit"])}</small><b>{e(shorten(item["title"], 120))}</b><span>{e(item["topic"])}</span><i>{e(item["summary"])}</i></a>')
 
 
 def whole(item, sites):
@@ -242,7 +279,7 @@ def build(config, load, out, now):
     choices = "".join(f'<a onclick="return go(\'{name}\')"><img src="pick-{name}.png" alt="">{label}</a>' for name, label in GAMES)
     # Everything is one page: loading another can flash the Kindle's toolbar back for a moment.
     home = '<div class="doc" id="home"><table><tr><td><img id="picture" alt=""><h1 id="greeting"></h1><p id="fact"></p></td></tr></table></div>'
-    docs = (home + '<div class="doc" id="news"><div class="head"><img src="news.png" alt=""><h1>News</h1></div>' + "".join(row(i, f"n{n}") for n, i in enumerate(news)) + "</div>"
+    docs = (home + '<div class="doc" id="news"><h1 id="today"></h1><a id="renew" onclick="return renew()"><span></span><img src="renew.png" alt="Look for newer stories"></a>' + "".join(row(i, f"n{n}") for n, i in enumerate(news)) + "</div>"
             + "".join(story(i, f"n{n}", "fromnews") for n, i in enumerate(news))
             + "".join(story(i, f"r{n}", "article") for n, i in enumerate(reads))
             + "".join(work(w, f"w{n}") for n, w in enumerate(works))
@@ -267,7 +304,7 @@ def build(config, load, out, now):
           '<script src="private.js"></script><script>placePrivate()</script>'
           '<script src="words.js"></script><script src="game.js"></script><script src="pairs.js"></script><script src="mines.js"></script><script src="facts.js"></script><script src="home.js"></script>'
           + ('<script src="device.js"></script>' if (ROOT / "static/device.js").exists() else "") +
-          '<script src="settings.js"></script><script src="wifi.js"></script><script src="books.js"></script><script src="app.js"></script>'
+          '<script src="settings.js"></script><script src="wifi.js"></script><script src="books.js"></script><script src="pick.js"></script><script src="front.js"></script><script src="app.js"></script>'
           f'<script>watchStamp("{stamp}")</script></body></html>')
     # The Kindle checks for this file before it accepts an update.
     write("word.html", '<!DOCTYPE html><title>Moved</title><script>location.replace("index.html")</script>')
@@ -278,6 +315,7 @@ def build(config, load, out, now):
     for item in news:
         print("Chosen:", item["source"], "|", item["title"], "|", item["link"])
     write("pages.txt", "".join(whole(item, config["pages"]) for item in news))
+    write("photos.txt", "".join(f'{photo_name(i["link"], i["photo"])}|{i["photo"]}\n' for i in news if i["photo"]))
     write("stamp.js", f'if(window.gotStamp){{gotStamp("{stamp}")}}')
 
     # The greeting uses this offset, since the Kindle's own time zone may be wrong.

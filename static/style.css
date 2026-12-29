@@ -1,6 +1,7 @@
 /* Old WebKit: no flexbox, grid, variables or animation. Sizes are in em; head.js sets the base. */
 @font-face{font-family:Familjen;font-weight:normal;src:url(familjen-grotesk-500.ttf)}
 @font-face{font-family:Familjen;font-weight:bold;src:url(familjen-grotesk-700.ttf)}
+@font-face{font-family:Headline;src:url(instrument-serif.ttf)}
 html,body{margin:0;padding:0;background:#fff;color:#000}
 body{font-family:Familjen,Helvetica,sans-serif;font-size:27px;line-height:1.4}
 /* The Kindle draws a box around whatever was tapped last, unless told not to. */
@@ -41,13 +42,30 @@ h3{font-size:1em;margin:1.2em 0 .3em}
 p{margin:0 0 .85em}
 blockquote{margin:0 0 .85em;padding-left:1em;border-left:2px solid #000}
 .date{color:#444;margin:0 0 1.2em}
-/* A title, then seven rows that fill the screen: app.js makes 1em in a row a seventh of what is left. */
 .head{height:132px;overflow:hidden}
 .head h1{font-size:72px;line-height:80px;padding:34px 0 0}
 .head img{float:right;height:112px;margin:12px 0 0}
-.item{display:block;height:1em;overflow:hidden}
-.item b{display:block;font-weight:normal;font-size:.26em;line-height:1.14;max-height:2.28em;overflow:hidden;margin-top:.22em}
-.item span{display:block;font-size:.175em;line-height:1.4;color:#666}
+
+/* News: a front page. front.js places every block; the thin lines run in the middle of the gaps. */
+#news{position:relative;overflow:hidden}
+#today{position:absolute;left:0;right:0;top:0;height:68px;padding:0;font-family:Headline,Georgia,serif;font-size:56px;line-height:62px;letter-spacing:-.01em;border-bottom:4px solid #000}
+#renew{display:none;position:absolute;right:0;top:0;height:68px;cursor:pointer;line-height:66px}
+#renew.on{display:block}
+#renew span{font-size:18px;color:#444}
+#renew img{height:38px;margin:14px 0 0 14px;float:right}
+.item{position:absolute;display:block;overflow:hidden;cursor:pointer}
+.item.beside{border-left:1px solid #000}
+.item.under{border-top:1px solid #000}
+.item b,.item span,.item i,.item u,.item em,.item small{position:absolute;display:block;font-weight:normal;font-style:normal;text-decoration:none}
+.item b{font-family:Headline,Georgia,serif}
+.item span{font-size:16px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#444}
+.item i{font-size:18px;line-height:23px}
+.item u{background:#ddd no-repeat 50% 35%;-webkit-background-size:cover;background-size:cover}
+.item small{font-size:12px;line-height:14px;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.item em{display:none}
+.item.dark em{display:block;background:#000}
+.item.dark b,.item.dark i{color:#fff}
+.item.dark span{color:#ccc}
 .from{height:40px;line-height:40px;margin:0;font-size:.9em}
 .spot{display:block;height:128px;margin:-40px 0 0 auto}
 .spot + h1{padding-top:.25em}

@@ -146,6 +146,8 @@
   window.gotFeed = function (kind, source, count, xml) {
     try { found.push({ kind: kind, count: count, items: read(kind, source, count + 2, xml) }); } catch (e) { /* one odd feed must not take the page down */ }
   };
+  window.PHOTOS = {};
+  window.gotPhoto = function (name) { PHOTOS[name] = true; };
   window.gotPage = function (link, markup) {
     try {
       /* The Guardian's API answers in JSON, so its text is still a JSON string here. */

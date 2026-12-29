@@ -93,6 +93,7 @@ const pics = {
     `<path d="M38 116 Q24 132 27 154"/><path d="M122 116 Q137 132 134 154"/>`)],
   end: [100, 106, cup],
   // Buttons, drawn without the wobble.
+  renew: [38, 38, '<path d="M31.5 12 A14.5 14.5 0 1 0 33.5 20" stroke-width="3.2"/><path d="M32.5 3.5 L32.5 13 L23 13" stroke-width="3.2"/>', true],
   back: [24, 40, '<path d="M20 4 L4 20 L20 36" stroke-width="3.6"/>', true],
   dots: [10, 38, dot(5, 5, 3.6) + dot(5, 19, 3.6) + dot(5, 33, 3.6), true],
 };
