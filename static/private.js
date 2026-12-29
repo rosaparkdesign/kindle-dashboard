@@ -140,6 +140,8 @@
     try {
       /* The Guardian's API answers in JSON, so its text is still a JSON string here. */
       if (/^https:\/\/www\.theguardian\.com\//.test(link)) { markup = JSON.parse('"' + markup + '"'); }
+      /* Invisible characters that old fonts can draw as boxes. */
+      markup = markup.replace(/[\u00ad\u200b-\u200f\u2060-\u2064\ufeff]/g, '');
       pages[link] = blocks(field(markup, ['content:encoded']) || markup);
     } catch (e) { /* the summary stays */ }
   };
