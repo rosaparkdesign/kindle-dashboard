@@ -3,6 +3,7 @@
 (function () {
   var ROWS = 10;
   var doc, page = 0, pages = {}, article, swiped = 0, view, spacer, starts, ends, height;
+  function now() { return new Date().getTime(); }
   function el(id) { return document.getElementById(id); }
 
   /* Work out where each screen starts, so no headline or line of text is cut in half. */
@@ -85,9 +86,21 @@
     else { turn(by); }
   }
   window.swipe = swipe;
+  /* Kindle apps get no touch or drag events. The Kindle names the direction the finger moved instead,
+     through kindle.gestures, which kindle/daily/config.xml turns on. */
+  function listenToKindle() {
+    var ways = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
+    if (!window.kindle || !window.kindle.gestures) { return false; }
+    window.kindle.gestures.onswipe = function (direction) {
+      var way = ways[String(direction).toLowerCase()];
+      if (!way || now() - swiped < 400) { return; }
+      swiped = now();
+      swipe(way[0], way[1]);
+    };
+    return true;
+  }
   function listen() {
     var x, y;
-    function now() { return new Date().getTime(); }
     function down(e) { x = e.clientX; y = e.clientY; }
     function up(e) {
       var dx = e.clientX - x, dy = e.clientY - y;
@@ -139,6 +152,7 @@
     article = (document.querySelector('.article') || el('news')).id;
     go(el('news').firstChild ? 'news' : 'reads');
     listen();
+    if (!listenToKindle()) { setTimeout(listenToKindle, 1500); }
     /* Never reload here: loading can bring the toolbar back, which would resize the page again. */
     window.onresize = function () {
       var was = starts[page];
