@@ -127,7 +127,8 @@ def e(text):
 
 
 TABS = (("news", "News", "return go('news')"), ("reads", "Articles", "return go('reads')"),
-        ("word", "Game", "return go('word')"), ("books", "Books", "return openBooks()"))
+        ("word", "Games", "return go('games')"), ("books", "Books", "return openBooks()"))
+GAMES = (("word", "Five letters"), ("pairs", "Memory pairs"), ("mines", "Minesweeper"))
 
 
 def row(item, name):
@@ -195,12 +196,16 @@ def build(config, load, out, now):
     game = ('<img id="mood" src="think.png" alt=""><table id="grid"></table><p id="say"></p><div id="keys"></div>'
             '<p class="key">Black: right place. Dark grey: wrong place. Light grey: not in the word.</p>'
             '<p class="key"><a href="#" onclick="return another()"><u>Another</u></a></p>')
+    choices = "".join(f'<a onclick="return go(\'{name}\')"><img src="pick-{name}.png" alt="">{label}</a>' for name, label in GAMES)
     # Everything is one page: loading another can flash the Kindle's toolbar back for a moment.
     home = '<div class="doc" id="home"><table><tr><td><img id="picture" alt=""><h1 id="greeting"></h1><p id="fact"></p></td></tr></table></div>'
     docs = (home + '<div class="doc" id="news"><div class="head"><img src="news.png" alt=""><h1>News</h1></div>' + "".join(row(i, f"n{n}") for n, i in enumerate(news)) + "</div>"
             + "".join(story(i, f"n{n}", "fromnews") for n, i in enumerate(news))
             + "".join(story(i, f"r{n}", "article") for n, i in enumerate(reads))
-            + f'<div class="doc" id="word">{game}</div>')
+            + f'<div class="doc" id="word">{game}</div>'
+            + '<div class="doc play" id="pairs"><p class="note"></p><table class="board"></table><p class="keys"></p></div>'
+            + '<div class="doc play" id="mines"><p class="note"></p><table class="board"></table><p class="keys"></p></div>'
+            + f'<div class="doc" id="games">{choices}</div>')
     stamp = f"{now:%Y%m%d%H%M%S}"
     nav = "".join(f'<td class="{name}"><a id="tab-{name}" onclick="{action}">{label}</a></td>' for name, label, action in TABS)
     write("index.html",
@@ -211,7 +216,7 @@ def build(config, load, out, now):
           f'<div id="view">{docs}</div><div id="mask"></div>'
           f'<div id="bar"><table><tr>{nav}</tr></table></div>'
           '<script src="private.js"></script><script>placePrivate()</script>'
-          '<script src="words.js"></script><script src="game.js"></script><script src="facts.js"></script><script src="home.js"></script><script src="app.js"></script>'
+          '<script src="words.js"></script><script src="game.js"></script><script src="pairs.js"></script><script src="mines.js"></script><script src="facts.js"></script><script src="home.js"></script><script src="app.js"></script>'
           f'<script>watchStamp("{stamp}")</script></body></html>')
     # The Kindle checks for this file before it accepts an update.
     write("word.html", '<!DOCTYPE html><title>Moved</title><script>location.replace("index.html")</script>')

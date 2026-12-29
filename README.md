@@ -1,6 +1,6 @@
 # Kindle dashboard
 
-A small set of static pages for the Kindle Paperwhite's built-in browser: headlines, longer reads and a five-letter word game. Nothing is installed on the Kindle.
+A small set of static pages for the Kindle Paperwhite's built-in browser: headlines, longer reads and three games (five-letter word, memory pairs, minesweeper). Nothing is installed on the Kindle.
 
 - **Change what appears:** edit `feeds.json`. Any RSS feed with `<item>` entries works. Keep `full_text` false unless the source's licence allows republishing, because the published pages are public.
 - **News topics:** each news source has a `topic`. `curate.py` picks one story for each topic, in the order the topics first appear, and never the same subject twice.

@@ -86,18 +86,25 @@
   };
   window.another = function () { next(); draw(); return false; };
   /* Called each time the game is opened. */
-  window.showGame = function () {
+  function show() {
     var last = number === undefined && saved();
     if (last) { begin(last.number, last.tries); }
     if (number === undefined || done) { next(); }
     draw();
-  };
+  }
   /* Shrink the game until it fits; also called when the screen changes height. */
-  window.fitGame = function () {
-    var game = el('word'), room = el('view').clientHeight - 24, size = 100;
+  function fit(height) {
+    var game = el('word'), room = height - 24, size = 100;
     game.style.fontSize = '';
     game.style.marginTop = 0;
     while (size > 50 && game.offsetHeight > room) { size -= 2; game.style.fontSize = size + '%'; }
     game.style.marginTop = Math.max(0, 24 + Math.floor((room - game.offsetHeight) / 2)) + 'px';
+  }
+  /* What app.js needs from each page of the Game tab: show() as it opens, fit() when the screen's height is known. */
+  /* Load a game's pictures as it opens, so none arrives late, in a second flicker. */
+  window.ready = function (names) { for (var i = 0; i < names.length; i++) { new Image().src = names[i] + '.png'; } };
+  window.GAMES = {
+    word: { show: show, fit: fit },
+    games: { show: function () {}, fit: function (height) { el('games').style.paddingTop = Math.max(72, Math.floor((height - 738) / 2)) + 'px'; } }
   };
 }());

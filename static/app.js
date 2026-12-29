@@ -38,7 +38,7 @@
     height = view.clientHeight;
     spacer.style.height = height + 'px'; /* room for the last page to start where it should */
     if (doc.id === 'news') { doc.style.fontSize = Math.floor((height - doc.firstChild.offsetHeight) / ROWS) + 'px'; }
-    if (doc.id === 'word') { fitGame(); }
+    if (GAMES[doc.id]) { GAMES[doc.id].fit(height); }
     if (doc.id === 'home') { doc.firstChild.style.height = height + 'px'; }
     measure();
   }
@@ -54,13 +54,13 @@
     again = doc && doc.id === name;
     if (doc) { pages[doc.id] = page; doc.style.display = 'none'; }
     doc = el(name);
-    tab = doc.className.indexOf('article') > 0 ? 'reads' : name === 'word' || name === 'home' ? name : 'news';
+    tab = doc.className.indexOf('article') > 0 ? 'reads' : GAMES[name] ? 'word' : name === 'home' ? name : 'news';
     if (tab === 'reads') { article = name; }
     document.body.className = doc.className.indexOf('fromnews') > 0 ? 'story' : tab;
     el('tab-news').className = tab === 'news' ? 'on' : '';
     el('tab-reads').className = tab === 'reads' ? 'on' : '';
     el('tab-word').className = tab === 'word' ? 'on' : '';
-    if (name === 'word') { showGame(); }
+    if (GAMES[name]) { GAMES[name].show(); }
     if (name === 'home') { showHome(); }
     doc.style.display = 'block';
     lay();
@@ -129,7 +129,7 @@
       /* In Articles, the bottom quarter leads to the next article, like a swipe up. */
       if (doc.id === 'home') { nextFact(); }
       else if (document.body.className === 'reads' && e.clientY > height * 0.75) { follow(1); }
-      else if (doc.id !== 'word') { turn(e.clientX < window.innerWidth * 0.3 ? -1 : 1); }
+      else if (!GAMES[doc.id]) { turn(e.clientX < window.innerWidth * 0.3 ? -1 : 1); }
     }, true);
   }
   /* Leave for the Kindle's own library. Two ways, because the toolbar is hidden and this must work. */
