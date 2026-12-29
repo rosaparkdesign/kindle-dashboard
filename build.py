@@ -147,15 +147,15 @@ def build(config, load, out, now):
         (out / name).write_text(text, encoding="utf-8")
 
     game = ('<img id="mood" src="think.png" alt=""><table id="grid"></table><p id="say"></p><div id="keys"></div>'
-            '<p class="key">Black: right place. Striped: wrong place. No box: not in the word.</p>'
+            '<p class="key">Black: right place. Dark grey: wrong place. Light grey: not in the word.</p>'
             '<p class="key"><a href="#" onclick="return practice()"><u>Practice word</u></a></p>')
     # Everything is one page: loading another can flash the Kindle's toolbar back for a moment.
-    docs = ('<div class="doc" id="news">' + "".join(row(i, f"n{n}") for n, i in enumerate(news)) + "</div>"
+    docs = ('<div class="doc" id="news"><div class="head"><img src="news.png" alt=""><h1>News</h1></div>' + "".join(row(i, f"n{n}") for n, i in enumerate(news)) + "</div>"
             + "".join(story(i, f"n{n}", "fromnews") for n, i in enumerate(news))
             + "".join(story(i, f"r{n}", "article") for n, i in enumerate(reads))
             + f'<div class="doc" id="word">{game}</div>')
     stamp = f"{now:%Y%m%d%H%M%S}"
-    nav = "".join(f'<td class="{name}"><a id="tab-{name}" href="#" onclick="{action}">{label}</a></td>' for name, label, action in TABS)
+    nav = "".join(f'<td class="{name}"><a id="tab-{name}" onclick="{action}">{label}</a></td>' for name, label, action in TABS)
     write("index.html",
           '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
           '<meta name="viewport" content="width=device-width, initial-scale=1">'

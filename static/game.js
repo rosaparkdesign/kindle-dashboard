@@ -28,7 +28,7 @@
       marks = r < tries.length ? score(word) : [];
       html += '<tr>';
       for (c = 0; c < 5; c++) {
-        html += '<td><div class="' + (marks[c] || '') + '">' + (word.charAt(c) || '&nbsp;') + '</div></td>';
+        html += '<td><div class="' + (marks[c] || (word.charAt(c) ? 'typed' : '')) + '">' + (word.charAt(c) ? '<b>' + word.charAt(c) + '</b>' : '&nbsp;') + '</div></td>';
         if (marks[c] && rank[marks[c]] > (rank[best[word.charAt(c)]] || 0)) { best[word.charAt(c)] = marks[c]; }
       }
       html += '</tr>';
@@ -84,10 +84,10 @@
   window.showGame = function () { if (!answer || (daily && day !== today())) { begin(true); } };
   /* Shrink the game until it fits; also called when the screen changes height. */
   window.fitGame = function () {
-    var game = el('word'), room = el('view').clientHeight, size = 100;
+    var game = el('word'), room = el('view').clientHeight - 24, size = 100;
     game.style.fontSize = '';
     game.style.marginTop = 0;
-    while (size > 60 && game.offsetHeight > room) { size -= 4; game.style.fontSize = size + '%'; }
-    game.style.marginTop = Math.max(0, Math.floor((room - game.offsetHeight) / 2)) + 'px';
+    while (size > 50 && game.offsetHeight > room) { size -= 2; game.style.fontSize = size + '%'; }
+    game.style.marginTop = Math.max(0, 24 + Math.floor((room - game.offsetHeight) / 2)) + 'px';
   };
 }());

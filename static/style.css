@@ -3,6 +3,8 @@
 @font-face{font-family:Familjen;font-weight:bold;src:url(familjen-grotesk-700.ttf)}
 html,body{margin:0;padding:0;background:#fff;color:#000}
 body{font-family:Familjen,Helvetica,sans-serif;font-size:27px;line-height:1.4}
+/* The Kindle draws a box around whatever was tapped last, unless told not to. */
+*{outline:none;-webkit-tap-highlight-color:rgba(0,0,0,0)}
 a{color:#000;text-decoration:none;-webkit-tap-highlight-color:rgba(0,0,0,0)}
 table{border-collapse:collapse;width:100%}
 td{vertical-align:top;padding:0}
@@ -14,8 +16,8 @@ td{vertical-align:top;padding:0}
 #bar{background:#fff}
 #bar table{table-layout:fixed}
 #bar td{padding:8px 5px}
-#bar a{display:block;height:60px;line-height:58px;font-size:1.1em;text-align:center;white-space:nowrap;overflow:hidden;color:#777}
-#bar .on{color:#000;font-weight:bold}
+#bar a{display:block;height:60px;line-height:58px;font-size:1.1em;text-align:center;white-space:nowrap;overflow:hidden;color:#999;cursor:pointer}
+#bar .on{color:#000}
 #bar .books{display:none}
 .offline #bar .books{display:table-cell}
 .js body{overflow:hidden}
@@ -34,30 +36,37 @@ h3{font-size:1em;margin:1.2em 0 .3em}
 p{margin:0 0 .85em}
 blockquote{margin:0 0 .85em;padding-left:1em;border-left:2px solid #000}
 .date{color:#444;margin:0 0 1.2em}
-/* Ten rows fill the screen: app.js makes 1em in here a tenth of its height. */
+/* A title, then seven rows that fill the screen: app.js makes 1em in a row a seventh of what is left. */
+.head{height:132px;overflow:hidden}
+.head h1{font-size:72px;line-height:80px;padding:34px 0 0}
+.head img{float:right;height:112px;margin:12px 0 0}
 .item{display:block;height:1em;overflow:hidden}
-.item b{display:block;font-weight:normal;font-size:.28em;line-height:1.12;max-height:2.24em;overflow:hidden;margin-top:.3em}
-.item span{display:block;font-size:.21em;line-height:1.25;color:#444}
+.item b{display:block;font-weight:normal;font-size:.26em;line-height:1.14;max-height:2.28em;overflow:hidden;margin-top:.22em}
+.item span{display:block;font-size:.175em;line-height:1.4;color:#666}
+.spot{display:block;height:128px;margin:22px 0 0 auto}
+.spot + h1{padding-top:.25em}
 .end{display:block;margin:1.4em auto 1em}
 .site{display:none}
 .offline .outside{display:none}
 .offline .site{display:block}
 
-/* Five Letters */
-#mood{position:absolute;right:-21px;top:2em;width:140px}
+/* Five Letters: square tiles as big as the screen allows; game.js shrinks the em if they don't fit. */
 #word{position:relative}
-#grid{width:auto;margin:0 auto .1em;font-size:1.15em}
-#grid td{width:2.05em;height:2.05em;border:3px solid #fff;padding:0}
-#grid div{height:1.95em;line-height:1.95em;text-align:center;font-weight:bold;text-transform:uppercase}
-#say{text-align:center;height:1.5em;margin:0;font-size:.9em}
+#mood{position:absolute;right:-22px;top:.4em;width:112px}
+#grid{width:auto;margin:0 auto}
+#grid td{padding:.1em}
+#grid div{width:3.3em;height:3.3em;line-height:3.3em;border:2px solid #aaa;text-align:center}
+#grid div,#keys a{font-weight:bold;text-transform:uppercase}
+#grid b{font-size:1.75em}
+#grid .typed{border-color:#000}
+#grid .miss{background:#ddd;border-color:#ddd;color:#555}
+#grid .near,#keys .near{background:#777;border-color:#777;color:#fff}
+#grid .hit,#keys .hit{background:#000;border-color:#000;color:#fff}
+#say{text-align:center;height:1.4em;line-height:1.4em;margin:.35em 0;font-size:.95em}
 #keys table{table-layout:fixed}
-#keys td{padding:2px}
-#keys a{display:block;text-align:center;line-height:2.1em;text-transform:uppercase;font-weight:bold}
-#grid div,#keys a{background:url(tile.png) no-repeat;-webkit-background-size:100% 100%;background-size:100% 100%}
-#grid .hit,#keys .hit{color:#fff;background:url(hit.png) no-repeat;-webkit-background-size:100% 100%;background-size:100% 100%}
-#grid .near,#keys .near{text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;background:url(near.png) no-repeat;-webkit-background-size:100% 100%;background-size:100% 100%}
-#grid .miss{color:#555;background:none}
-#keys .miss{color:#aaa;background:none}
+#keys td{padding:3px}
+#keys a{display:block;height:2.3em;line-height:2.3em;text-align:center;background:#ddd}
+#keys .miss{background:#fff;color:#aaa}
 #keys .wide{width:15%}
-#keys .wide a{font-size:.75em;line-height:2.8em}
-.key{text-align:center;font-size:.75em;margin:.5em 0 0}
+#keys .wide a{font-size:.75em;height:3.067em;line-height:3.067em}
+.key{text-align:center;font-size:.72em;margin:.5em 0 0}
