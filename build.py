@@ -140,7 +140,10 @@ def whole(item, sites):
     """Where the Kindle finds the full story: name|address to fetch|text it starts after|text it ends before."""
     site = sites.get(item["source"])
     if site:
-        line = (item["link"], item["link"], site["start"], site["end"])
+        address = item["link"]
+        if "api" in site:  # the Kindle puts in its own key
+            address = site["api"].replace("{path}", urllib.parse.urlsplit(item["link"]).path.lstrip("/"))
+        line = (item["link"], address, site["start"], site["end"])
     else:  # the feed itself holds the full text
         line = (item["link"], item["feed"], f"<link>{item['link']}</link>", "</item>")
     return "" if any("|" in x or "\n" in x for x in line) or not item["link"].startswith("https://") else "|".join(line) + "\n"
@@ -152,6 +155,8 @@ def readable(item, sites, load):
     if not line:
         return False
     _, address, start, end = line.split("|")
+    if "{guardian-key}" in address:  # only the Kindle has the key
+        return True
     try:
         page = load({"url": address}).decode("utf-8", "replace").replace("\n", " ")
     except OSError as error:  # says nothing about the article, and the Kindle makes its own check

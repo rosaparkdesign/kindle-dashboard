@@ -72,8 +72,17 @@ fetch_pages() {
 		file="$(printf '%s' "$name" | tr -c 'A-Za-z0-9' '_' | tail -c 100).js"
 		saved="$PRIVATE_DIR/pages/$file"
 		kept="$kept$file "
+		real="$address"
+		case "$address" in *"{guardian-key}"*)
+			# The key lives only on this Kindle, and is only ever sent to The Guardian. Its articles are not kept for longer than a day.
+			key=$(cat "$HOME_DIR/guardian-key.txt" 2>/dev/null | tr -cd 'A-Za-z0-9-')
+			case "$address" in "https://content.guardianapis.com/"*) ;; *) continue ;; esac
+			[ -n "$key" ] || { log "no Guardian key, skipping $name"; rm -f "$PRIVATE_DIR/pages/$file"; continue; }
+			real="${address%%"{guardian-key}"*}$key${address#*"{guardian-key}"}"
+			[ -f "$saved" ] && [ $(($(date +%s) - $(date -r "$saved" +%s))) -ge 86400 ] && rm -f "$PRIVATE_DIR/pages/$file"
+		;; esac
 		if [ ! -s "$saved" ]; then
-			if curl -fsSL -m 25 --max-filesize 4000000 -o /tmp/daily.feed "$address" 2>> "$LOG"; then
+			if curl -fsSL -m 25 --max-filesize 4000000 -o /tmp/daily.feed "$real" 2>> "$LOG"; then
 				tr '\n\r\t' '   ' < /tmp/daily.feed | BEGIN="$begin" END="$end" awk '{
 					i = index($0, ENVIRON["BEGIN"]); if (!i) exit
 					s = substr($0, i + length(ENVIRON["BEGIN"]))

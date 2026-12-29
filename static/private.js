@@ -137,7 +137,11 @@
     try { found.push({ kind: kind, count: count, items: read(kind, source, count + 2, xml) }); } catch (e) { /* one odd feed must not take the page down */ }
   };
   window.gotPage = function (link, markup) {
-    try { pages[link] = blocks(field(markup, ['content:encoded']) || markup); } catch (e) { /* the summary stays */ }
+    try {
+      /* The Guardian's API answers in JSON, so its text is still a JSON string here. */
+      if (/^https:\/\/www\.theguardian\.com\//.test(link)) { markup = JSON.parse('"' + markup + '"'); }
+      pages[link] = blocks(field(markup, ['content:encoded']) || markup);
+    } catch (e) { /* the summary stays */ }
   };
   /* Swap a news summary for the full story, if the Kindle has it. */
   function complete(doc) {
