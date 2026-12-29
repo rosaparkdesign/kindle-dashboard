@@ -196,7 +196,8 @@ def build(config, load, out, now):
             '<p class="key">Black: right place. Dark grey: wrong place. Light grey: not in the word.</p>'
             '<p class="key"><a href="#" onclick="return another()"><u>Another</u></a></p>')
     # Everything is one page: loading another can flash the Kindle's toolbar back for a moment.
-    docs = ('<div class="doc" id="news"><div class="head"><img src="news.png" alt=""><h1>News</h1></div>' + "".join(row(i, f"n{n}") for n, i in enumerate(news)) + "</div>"
+    home = '<div class="doc" id="home"><table><tr><td><img id="picture" alt=""><h1 id="greeting"></h1><p id="fact"></p></td></tr></table></div>'
+    docs = (home + '<div class="doc" id="news"><div class="head"><img src="news.png" alt=""><h1>News</h1></div>' + "".join(row(i, f"n{n}") for n, i in enumerate(news)) + "</div>"
             + "".join(story(i, f"n{n}", "fromnews") for n, i in enumerate(news))
             + "".join(story(i, f"r{n}", "article") for n, i in enumerate(reads))
             + f'<div class="doc" id="word">{game}</div>')
@@ -210,7 +211,7 @@ def build(config, load, out, now):
           f'<div id="view">{docs}</div><div id="mask"></div>'
           f'<div id="bar"><table><tr>{nav}</tr></table></div>'
           '<script src="private.js"></script><script>placePrivate()</script>'
-          '<script src="words.js"></script><script src="game.js"></script><script src="app.js"></script>'
+          '<script src="words.js"></script><script src="game.js"></script><script src="facts.js"></script><script src="home.js"></script><script src="app.js"></script>'
           f'<script>watchStamp("{stamp}")</script></body></html>')
     # The Kindle checks for this file before it accepts an update.
     write("word.html", '<!DOCTYPE html><title>Moved</title><script>location.replace("index.html")</script>')
@@ -220,6 +221,10 @@ def build(config, load, out, now):
     # Full news stories are for the Kindle's owner only, so it fetches those itself too.
     write("pages.txt", "".join(whole(item, config["pages"]) for item in news))
     write("stamp.js", f'if(window.gotStamp){{gotStamp("{stamp}")}}')
+
+    # The offset is for a Kindle that does not know its own time zone.
+    facts = [[f["picture"], f["fact"]] for f in json.loads((ROOT / "facts.json").read_text(encoding="utf-8"))]
+    write("facts.js", f"var FACTS={json.dumps(facts)};var ZONE={int(now.utcoffset().total_seconds() // 60)};")
 
     guesses = set((ROOT / "guesses.txt").read_text().split())
     answers = sorted(set(w for w in (ROOT / "answers.txt").read_text().split() if len(w) == 5) & guesses)
@@ -236,7 +241,7 @@ def build(config, load, out, now):
 if __name__ == "__main__":
     args = argparse.ArgumentParser()
     args.add_argument("--out", type=Path, default=ROOT / "public")
-    args.add_argument("--timezone", default="America/New_York")
+    args.add_argument("--timezone", default="America/Los_Angeles")
     args.add_argument("--samples", type=Path, help="folder of saved feeds to use instead of the network")
     args = args.parse_args()
     loader = (lambda f: (args.samples / f"{f['name']}.xml").read_bytes()) if args.samples else fetch

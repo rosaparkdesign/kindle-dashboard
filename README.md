@@ -6,12 +6,13 @@ A small set of static pages for the Kindle Paperwhite's built-in browser: headli
 - **News topics:** each news source has a `topic`. `curate.py` picks one story for each topic, in the order the topics first appear, and never the same subject twice.
 - **Full news stories:** the published pages hold only a summary. The Kindle fetches the full text of the chosen stories itself, from the source's feed, or from the story's page if the source is listed under `pages`, with the text that comes just before and after the story. `"signal": true` marks a source that only helps judge what is widely covered.
 - **Stories that may not be republished:** add `"private": true` to the source. They are left out of the published pages; the Kindle app fetches them itself, every three hours at most. `static/private.js` shows them.
+- **Home page:** a greeting for the time of day and a new fact each day, from `facts.json`, each with the source it was checked against. `picture` names a drawing from `art/home.js`.
 - **Change the game's words:** edit `answers.txt`.
 - **Try it locally:** `python3 build.py`, then open `public/index.html`. Add `--samples tests/samples` to build without a network.
 - **Change the pictures:** edit `art/ink.js`, then run it to redraw them into `static/`.
-- **Time zone:** `build.py --timezone`, New York by default.
+- **Time zone:** `build.py --timezone`, Los Angeles by default. The home page's greeting goes by the Kindle's own clock, and by this zone only if the Kindle has none set.
 
-Everything is one page, `index.html`, so moving around never reloads: News lists ten stories on one screen; Articles shows one at a time, swipe up for the next and sideways to keep reading.
+Everything is one page, `index.html`, so moving around never reloads. It opens on the home page, and tapping the top edge of the screen always goes back there. News lists seven stories on one screen; Articles shows one at a time, swipe up for the next and sideways to keep reading.
 
 ## Publishing
 

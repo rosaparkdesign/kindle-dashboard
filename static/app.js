@@ -1,7 +1,7 @@
 /* ES5 only. One page holds everything: the news list, each story, and the game; one "doc" shows at a time.
    Long docs turn like book pages, which suits e-ink better than scrolling. */
 (function () {
-  var ROWS = 7, SPOTS = 7;
+  var ROWS = 7, SPOTS = 7, EDGE = 72; /* a tap this close to the top goes home */
   var doc, page = 0, pages = {}, article, swiped = 0, view, spacer, starts, ends, height;
   function now() { return new Date().getTime(); }
   function el(id) { return document.getElementById(id); }
@@ -39,6 +39,7 @@
     spacer.style.height = height + 'px'; /* room for the last page to start where it should */
     if (doc.id === 'news') { doc.style.fontSize = Math.floor((height - doc.firstChild.offsetHeight) / ROWS) + 'px'; }
     if (doc.id === 'word') { fitGame(); }
+    if (doc.id === 'home') { doc.firstChild.style.height = height + 'px'; }
     measure();
   }
   function beside(by) {
@@ -53,13 +54,14 @@
     again = doc && doc.id === name;
     if (doc) { pages[doc.id] = page; doc.style.display = 'none'; }
     doc = el(name);
-    tab = doc.className.indexOf('article') > 0 ? 'reads' : name === 'word' ? 'word' : 'news';
+    tab = doc.className.indexOf('article') > 0 ? 'reads' : name === 'word' || name === 'home' ? name : 'news';
     if (tab === 'reads') { article = name; }
     document.body.className = doc.className.indexOf('fromnews') > 0 ? 'story' : tab;
     el('tab-news').className = tab === 'news' ? 'on' : '';
     el('tab-reads').className = tab === 'reads' ? 'on' : '';
     el('tab-word').className = tab === 'word' ? 'on' : '';
     if (name === 'word') { showGame(); }
+    if (name === 'home') { showHome(); }
     doc.style.display = 'block';
     lay();
     /* Lists and articles reopen where you left them; tapping the tab you are on starts over. */
@@ -101,6 +103,13 @@
   }
   function listen() {
     var x, y;
+    /* First of all: the top edge leads home from anywhere. Only the Back label keeps its own tap. */
+    document.addEventListener('click', function (e) {
+      if (e.clientY >= EDGE || now() - swiped < 600 || e.target.parentNode === el('top')) { return; }
+      e.preventDefault();
+      e.stopPropagation();
+      if (doc.id !== 'home') { go('home'); }
+    }, true);
     function down(e) { x = e.clientX; y = e.clientY; }
     function up(e) {
       var dx = e.clientX - x, dy = e.clientY - y;
@@ -136,7 +145,11 @@
   /* In the Kindle app, new stories arrive while the page is open. Load them, but never in the middle of something. */
   window.watchStamp = function (mine) {
     if (location.protocol !== 'file:') { return; }
-    window.gotStamp = function (latest) { if (latest !== mine && doc.id === 'news' && page === 0) { location.reload(); } };
+    window.gotStamp = function (latest) {
+      if (latest === mine || page !== 0 || (doc.id !== 'news' && doc.id !== 'home')) { return; }
+      try { localStorage.reopen = doc.id; } catch (e) { /* it opens on the home page */ }
+      location.reload();
+    };
     setInterval(function () {
       var old = el('stamp'), script = document.createElement('script');
       if (old) { old.parentNode.removeChild(old); }
@@ -146,7 +159,7 @@
     }, 10000);
   };
   window.onload = function () {
-    var rows, pieces, picture, i;
+    var rows, pieces, picture, i, first = 'home';
     view = el('view');
     spacer = document.createElement('div');
     view.appendChild(spacer);
@@ -159,7 +172,8 @@
       pieces[i].insertBefore(picture, pieces[i].firstChild);
     }
     article = (document.querySelector('.article') || el('news')).id;
-    go(rows.length > 1 ? 'news' : 'reads');
+    try { if (localStorage.reopen === 'news') { first = 'news'; } localStorage.removeItem('reopen'); } catch (e) { /* no matter */ }
+    go(first);
     listen();
     if (!listenToKindle()) { setTimeout(listenToKindle, 1500); }
     /* Never reload here: loading can bring the toolbar back, which would resize the page again. */
