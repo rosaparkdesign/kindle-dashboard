@@ -101,6 +101,7 @@ online() { [ "$(lipc-get-prop com.lab126.wifid cmState 2>/dev/null)" = "CONNECTE
 install_app() {
 	mkdir -p "$TARGET"
 	if ! cmp -s "$HOME_DIR/site/stamp.js" "$TARGET/stamp.js"; then
+		rm -f /var/tmp/daily.etag # these may not be the pages that were downloaded last
 		cp "$HOME_DIR"/site/* "$TARGET/" 2>/dev/null || log "saved pages could not all be copied"
 	fi
 	[ -s "$PRIVATE_DIR/mine.js" ] && cp "$PRIVATE_DIR/mine.js" "$TARGET/mine.js"
@@ -311,7 +312,17 @@ update() {
 		new=/tmp/daily.new
 		rm -rf "$new"
 		mkdir -p "$new"
-		if curl -fsSL -m 30 -o /tmp/daily.tar.gz "$URL" 2>> "$LOG" &&
+		etag=$(cat /var/tmp/daily.etag 2>/dev/null)
+		[ -s "$TARGET/index.html" ] && [ -s "$TARGET/private.txt" ] || etag=""
+		rm -f /tmp/daily.tar.gz
+		# The site is big, so download it only when it has changed.
+		code=$(curl -fsSL -m 150 -H "If-None-Match: ${etag:-none}" -D /tmp/daily.head -w '%{http_code}' -o /tmp/daily.tar.gz "$URL" 2>> "$LOG") || code=failed
+		if [ "$code" = "304" ]; then
+			fetch_private "$TARGET/private.txt" "$TARGET/pages.txt" "$TARGET/photos.txt"
+			date +%s > /var/tmp/daily.updated
+			log "updated, the site itself is unchanged"
+			[ "$(edition)" = "$before_update" ] && result=same || result=new
+		elif [ "$code" != "failed" ] &&
 			tar -xzf /tmp/daily.tar.gz -C "$new" 2>> "$LOG" &&
 			[ -s "$new/index.html" ] && [ -s "$new/word.html" ] && [ -s "$new/stamp.js" ] && [ -d "$HOME_DIR" ]; then
 			# Copy beside the old pages and swap, so they are never missing for more than a moment.
@@ -326,12 +337,13 @@ update() {
 			cp "$new"/* "$TARGET/" && cp /tmp/daily.stamp "$TARGET/stamp.js" # last, so the rest is ready
 			date +%s > /var/tmp/daily.updated
 			case "$(lipc-get-prop com.lab126.powerd state 2>/dev/null)" in *creen*aver*) ;; *) set_sleep ;; esac # not while one is showing
+			sed -n 's/^[Ee][Tt][Aa][Gg]: *//p' /tmp/daily.head | tail -n 1 | tr -d '\r\n' > /var/tmp/daily.etag
 			log "updated"
 			[ "$(edition)" = "$before_update" ] && result=same || result=new
 		else
 			log "download failed, keeping saved pages"
 		fi
-		rm -rf "$new" /tmp/daily.tar.gz /tmp/daily.stamp
+		rm -rf "$new" /tmp/daily.tar.gz /tmp/daily.stamp /tmp/daily.head
 	fi
 	echo $result > $RESULT
 	rmdir /tmp/daily.lock
