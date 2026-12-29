@@ -3,6 +3,7 @@
 A small set of static pages for the Kindle Paperwhite's built-in browser: headlines, longer reads and a five-letter word game. Nothing is installed on the Kindle.
 
 - **Change what appears:** edit `feeds.json`. Any RSS feed with `<item>` entries works. Keep `full_text` false unless the source's licence allows republishing, because the published pages are public.
+- **News topics:** each news source has a `topic`. `curate.py` picks one story for each topic, in the order the topics first appear, and never the same subject twice.
 - **Stories that may not be republished:** add `"private": true` to the source. They are left out of the published pages; the Kindle app fetches them itself, every three hours at most. `static/private.js` shows them.
 - **Change the game's words:** edit `answers.txt`.
 - **Try it locally:** `python3 build.py`, then open `public/index.html`. Add `--samples tests/samples` to build without a network.

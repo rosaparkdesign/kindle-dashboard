@@ -105,14 +105,36 @@
     doc.appendChild(end);
     return doc;
   }
-  function row(item, id) {
+  function row(item, id, topic) {
     var link = make('a', 'item'), title = item.title;
     if (title.length > 98) { title = title.slice(0, 98).replace(/\s\S*$/, '').replace(/[,.;:]+$/, '') + '\u2026'; }
     link.href = '#' + id;
     link.onclick = function () { return go(id); };
     link.appendChild(make('b', '', title));
-    link.appendChild(make('span', '', item.source));
+    link.appendChild(make('span', '', topic ? topic + ' \u00b7 ' + item.source : item.source));
     return link;
+  }
+  /* The build has already chosen one story for each topic. Does this one repeat a name or two words from any of them? */
+  function repeats(title, rows) {
+    var mine = title.replace(/['\u2019]s\b/g, '').match(/[A-Za-z\u00c0-\u00ff0-9]{4,}/g) || [], i, j, theirs, shared, named;
+    for (i = 0; i < rows.length; i++) {
+      theirs = ' ' + (rows[i].getAttribute('data-words') || '');
+      shared = named = 0;
+      for (j = 0; j < mine.length; j++) {
+        /* The first five letters, so that Cuban counts as Cuba. */
+        if (/^(trump|with|from|that|this|what|when|after|over|have|will|your|more|than|says|year|years|their|about)$/i.test(mine[j])) { continue; }
+        if (theirs.indexOf(' ' + mine[j].slice(0, mine[j].length > 5 ? 5 : 4).toLowerCase()) >= 0) {
+          shared++;
+          if (j && /^[A-Z]/.test(mine[j])) { named++; }
+        }
+      }
+      if (named || shared > 1) { return true; }
+    }
+    return false;
+  }
+  function listed(title, items) {
+    for (var i = 0; i < items.length; i++) { if (items[i].title === title) { return true; } }
+    return false;
   }
   /* The sources take turns. */
   function mix(kind) {
@@ -139,9 +161,11 @@
   window.placePrivate = function () {
     var view = document.getElementById('view'), list = document.getElementById('news'), word = document.getElementById('word');
     var news = mix('news'), reads = mix('reads'), rows = all(list, 'item'), docs = all(view, 'article'), i, spot;
-    for (i = 0; i < news.length; i++) {
-      list.insertBefore(row(news[i], 'pn' + i), rows[(i + 1) * 3] || null);
-      view.insertBefore(story(news[i], 'pn' + i, 'fromnews'), word);
+    /* One longer read closes the first screen of news. Rows after it are spares. */
+    for (i = 0; i < news.length && (repeats(news[i].title, rows) || listed(news[i].title, reads)); i++) { /* look further */ }
+    if (i < news.length) {
+      list.insertBefore(row(news[i], 'pn0', 'Ideas'), rows[6] || null);
+      view.insertBefore(story(news[i], 'pn0', 'fromnews'), word);
     }
     for (i = 0; i < reads.length; i++) {
       spot = docs[Math.floor(i / 2)] || word;

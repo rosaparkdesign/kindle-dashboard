@@ -1,10 +1,23 @@
 {
   "title": "The Daily Page",
   "news": [
-    {"name": "PBS News", "url": "https://www.pbs.org/newshour/feeds/rss/headlines", "count": 4},
-    {"name": "BBC World", "url": "https://feeds.bbci.co.uk/news/world/rss.xml", "count": 4},
-    {"name": "The Conversation", "url": "https://theconversation.com/us/articles.atom", "count": 2, "private": true},
-    {"name": "Al Jazeera", "url": "https://www.aljazeera.com/xml/rss/all.xml", "count": 4}
+    {"topic": "Top story", "name": "PBS News", "url": "https://www.pbs.org/newshour/feeds/rss/headlines"},
+    {"topic": "Top story", "name": "BBC", "url": "https://feeds.bbci.co.uk/news/rss.xml"},
+    {"topic": "World", "name": "BBC", "url": "https://feeds.bbci.co.uk/news/world/rss.xml"},
+    {"topic": "World", "name": "Al Jazeera", "url": "https://www.aljazeera.com/xml/rss/all.xml"},
+    {"topic": "U.S.", "name": "PBS News", "url": "https://www.pbs.org/newshour/feeds/rss/nation"},
+    {"topic": "U.S.", "name": "PBS News", "url": "https://www.pbs.org/newshour/feeds/rss/politics"},
+    {"topic": "U.S.", "name": "BBC", "url": "https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml"},
+    {"topic": "Business", "name": "PBS News", "url": "https://www.pbs.org/newshour/feeds/rss/economy"},
+    {"topic": "Business", "name": "BBC", "url": "https://feeds.bbci.co.uk/news/business/rss.xml"},
+    {"topic": "Science & health", "name": "BBC", "url": "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml"},
+    {"topic": "Science & health", "name": "PBS News", "url": "https://www.pbs.org/newshour/feeds/rss/science"},
+    {"topic": "Science & health", "name": "PBS News", "url": "https://www.pbs.org/newshour/feeds/rss/health"},
+    {"topic": "Science & health", "name": "BBC", "url": "https://feeds.bbci.co.uk/news/health/rss.xml"},
+    {"topic": "Arts", "name": "BBC", "url": "https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml"},
+    {"topic": "Arts", "name": "PBS News", "url": "https://www.pbs.org/newshour/feeds/rss/arts"},
+    {"topic": "Ideas", "name": "The Conversation", "url": "https://theconversation.com/us/articles.atom", "count": 8, "private": true},
+    {"topic": "Technology", "name": "BBC", "url": "https://feeds.bbci.co.uk/news/technology/rss.xml"}
   ],
   "reads": [
     {"name": "Global Voices", "url": "https://globalvoices.org/feed/", "count": 1, "full_text": true, "credit": "Global Voices, CC BY"},

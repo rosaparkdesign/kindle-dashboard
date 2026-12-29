@@ -7,6 +7,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from curate import choose, words
+
 ROOT = Path(__file__).parent
 CONTENT = "{http://purl.org/rss/1.0/modules/content/}encoded"
 CREATOR = "{http://purl.org/dc/elements/1.1/}creator"
@@ -76,7 +78,7 @@ def parse(xml, feed):
             "summary": shorten(" ".join(t for _, t in summary), 220),
             "body": blocks(node.findtext(CONTENT)) if feed.get("full_text") else summary,
         })
-    return [i for i in items if i["title"]][:feed["count"]]
+    return [i for i in items if i["title"]][:feed.get("count", 40)]
 
 
 def fetch(feed):
@@ -85,7 +87,7 @@ def fetch(feed):
         return response.read()
 
 
-def collect(feeds, load):
+def gather(feeds, load):
     found = []
     for feed in feeds:
         try:
@@ -94,6 +96,11 @@ def collect(feeds, load):
             found.append(items)
         except Exception as error:  # one broken source must not take the others down
             print(f"{feed['name']}: skipped ({error})", file=sys.stderr)
+    return found
+
+
+def collect(feeds, load):
+    found = gather(feeds, load)
     # Take turns between sources, so the first screen is a mix.
     return [items[n] for n in range(max(map(len, found), default=0)) for items in found if n < len(items)]
 
@@ -107,8 +114,9 @@ TABS = (("news", "News", "return go('news')"), ("reads", "Articles", "return go(
 
 
 def row(item, name):
-    return (f'<a class="item" href="#{name}" onclick="return go(this.hash.slice(1))">'
-            f'<b>{e(shorten(item["title"], 98))}</b><span>{e(item["source"])}</span></a>')
+    # data-words lets the Kindle keep its own stories off subjects that are already here.
+    return (f'<a class="item" href="#{name}" data-words="{e(" ".join(sorted(words(item["title"]))))}" onclick="return go(this.hash.slice(1))">'
+            f'<b>{e(shorten(item["title"], 98))}</b><span>{e(item["topic"])} · {e(item["source"])}</span></a>')
 
 
 def story(item, name, kind):
@@ -126,7 +134,9 @@ def story(item, name, kind):
 
 def build(config, load, out, now):
     public = {kind: [feed for feed in config[kind] if not feed.get("private")] for kind in ("news", "reads")}
-    news, reads = collect(public["news"], load), collect(public["reads"], load)
+    topics = list(dict.fromkeys(feed["topic"] for feed in public["news"]))
+    news = choose([(t, gather([f for f in public["news"] if f["topic"] == t], load)) for t in topics], now)
+    reads = collect(public["reads"], load)
     if (public["news"] or public["reads"]) and not news and not reads:
         raise SystemExit("Every feed failed; leaving the published pages alone.")
     out.mkdir(parents=True, exist_ok=True)
