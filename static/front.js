@@ -121,4 +121,17 @@
     day = DAYS[day.getUTCDay()] + ', ' + MONTHS[day.getUTCMonth()] + ' ' + day.getUTCDate();
     if (el('today').innerHTML !== day) { el('today').innerHTML = day; }
   };
+  /* Text can only be measured once the headline font is there. Load it at once, and lay the page out again when it arrives. */
+  (function () {
+    var probe = document.createElement('span'), first, tries = 0, timer;
+    probe.id = 'probe';
+    probe.appendChild(document.createTextNode('Headlines measure'));
+    document.body.appendChild(probe);
+    first = probe.offsetWidth;
+    timer = setInterval(function () {
+      if (probe.offsetWidth === first && (tries += 1) < 50) { return; }
+      clearInterval(timer);
+      if (document.body.className === 'news') { relay(); }
+    }, 100);
+  }());
 }());

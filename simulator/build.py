@@ -21,8 +21,10 @@ for name, site in (pair.split("=") for pair in sys.argv[2:]):
     assert changed.count("window.name") == 1 and "? 'js offline'" in changed and "location.protocol" not in changed
     head.write_text(changed + """
 window.kindle = { messaging: { sendMessage: function () {
-  document.getElementById('news').innerHTML = '<p style="font-size:28px;padding-top:40px">Your Kindle library opens here.</p>';
-  go('news');
+  if (!document.getElementById('library')) {
+    document.getElementById('view').insertAdjacentHTML('afterbegin', '<div class="doc" id="library"><p style="font-size:28px;padding-top:40px">Your Kindle library opens here.</p></div>');
+  }
+  go('library');
 } } };
 // A pretend Kindle for the settings page. Nothing here touches a real device.
 window.DEVICE = (function () {
@@ -33,7 +35,7 @@ window.DEVICE = (function () {
     read: function (done) { done({ airplane: now.airplane, wifi: now.airplane ? '' : now.wifi, light: now.light, battery: now.battery }); },
     airplane: function (on) { now.airplane = on; },
     light: function (level) { now.light = level; },
-    refresh: function () {},
+    refresh: function (done) { setTimeout(function () { if (done) { done('same'); } }, 2500); }, // nothing newer here
     restart: function () { location.reload(); },
     networks: function (done) {
       setTimeout(function () {

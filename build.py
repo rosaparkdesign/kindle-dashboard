@@ -7,7 +7,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from curate import choose
+import curate
 
 ROOT = Path(__file__).parent
 CONTENT = "{http://purl.org/rss/1.0/modules/content/}encoded"
@@ -66,12 +66,12 @@ def shorten(text, limit):
 ATOM = "{http://www.w3.org/2005/Atom}"
 
 
-def photo_name(link, address):
+def photo_name(link):
     """The same name in static/pick.js. Only the Kindle ever fetches the photo itself: this site is public."""
     number = 5381
     for letter in link:
         number = (number * 33 + ord(letter)) % 4294967296
-    return f"photo-{number:08x}" + (".png" if ".png" in address.lower() else ".jpg")
+    return f"photo-{number:08x}.jpg"
 
 
 def picture(node, markup):
@@ -84,10 +84,12 @@ def picture(node, markup):
             address = html.unescape(found[1])
             caption = re.match(r"(?:(?!<img\b|</figure>).)*?<figcaption\b[^>]*>(.*?)</figcaption>", markup[found.end():], re.S)
             credit = crediting(caption[1]) if caption else ""
-    if not re.match(r"https://[^|\s]+$", address) or not re.search(r"\.(jpe?g|png)\b", address, re.I) or "|" in address:
+    if re.match(r"https://(grist|kffhealthnews|stateline)\.org/", address):
+        if "?" in address:  # a picture for some other story
+            return "", ""
+        address += "?w=1024&quality=75"  # else it can be the photographer's original
+    if not re.match(r"https://[^|\s]+$", address) or not re.search(r"\.jpe?g\b", address, re.I):  # a PNG is mostly a chart or a logo
         return "", ""
-    if address.startswith("https://grist.org/") and "?" not in address:  # else it can be the photographer's original
-        address += "?w=1024&quality=75"
     return address, " ".join(credit.split())[:80]
 
 
@@ -114,7 +116,7 @@ def parse(xml, feed):
     items = []
     root = ET.fromstring(xml)
     for node in [*root.iter("item"), *map(rss_item, root.iter(ATOM + "entry"))]:
-        summary = [(tag, text.removesuffix(" read article")) for tag, text in blocks(node.findtext("description"))]
+        summary = [(tag, re.sub(r" read article$| ?The post .* appeared first on .*$", "", text)) for tag, text in blocks(node.findtext("description"))]
         try:
             when = parsedate_to_datetime(node.findtext("pubDate") or "")
         except (TypeError, ValueError):
@@ -180,7 +182,7 @@ def setting(name, label):
 
 def row(item, name):
     """front.js lays these out as a newspaper page; static/pick.js makes the same rows from what the Kindle chose."""
-    photo = photo_name(item["link"], item["photo"]) if item["photo"] else ""
+    photo = photo_name(item["link"]) if item["photo"] else ""
     return (f'<a class="item" href="#{name}" data-topic="{e(item["topic"])}" data-source="{e(item["source"])}" data-photo="{photo}" onclick="return go(this.hash.slice(1))">'
             f'<em></em><u></u><small>{e(item["photo_credit"])}</small><b>{e(shorten(item["title"], 120))}</b><span>{e(item["topic"])}</span><i>{e(item["summary"])}</i></a>')
 
@@ -254,7 +256,7 @@ def work(item, name):
 def build(config, load, out, now):
     public = {kind: [feed for feed in config[kind] if not feed.get("private")] for kind in ("news", "reads")}
     topics = list(dict.fromkeys(feed["topic"] for feed in public["news"]))
-    news = choose([(t, gather([f for f in public["news"] if f["topic"] == t], load)) for t in topics], now,
+    news = curate.choose([(t, gather([f for f in public["news"] if f["topic"] == t], load)) for t in topics], now,
                   (lambda item: readable(item, config["pages"], load)) if load is fetch else lambda item: True)
     reads = collect(public["reads"], load)
     if (public["news"] or public["reads"]) and not news and not reads:
@@ -301,21 +303,28 @@ def build(config, load, out, now):
           '<a id="gear" onclick="return go(\'settings\')"><img src="dots.png" alt="Settings"></a>'
           f'<div id="view">{docs}</div><div id="mask"></div>'
           f'<div id="bar"><table><tr>{nav}</tr></table></div>'
-          '<script src="private.js"></script><script>placePrivate()</script>'
-          '<script src="words.js"></script><script src="game.js"></script><script src="pairs.js"></script><script src="mines.js"></script><script src="facts.js"></script><script src="home.js"></script>'
+          '<script src="facts.js"></script><script src="news.js"></script><script src="pick.js"></script><script src="private.js"></script><script>placePrivate()</script>'
+          '<script src="words.js"></script><script src="game.js"></script><script src="pairs.js"></script><script src="mines.js"></script><script src="home.js"></script>'
           + ('<script src="device.js"></script>' if (ROOT / "static/device.js").exists() else "") +
-          '<script src="settings.js"></script><script src="wifi.js"></script><script src="books.js"></script><script src="pick.js"></script><script src="front.js"></script><script src="app.js"></script>'
+          '<script src="settings.js"></script><script src="wifi.js"></script><script src="books.js"></script><script src="front.js"></script><script src="app.js"></script>'
           f'<script>watchStamp("{stamp}")</script></body></html>')
     # The Kindle checks for this file before it accepts an update.
     write("word.html", '<!DOCTYPE html><title>Moved</title><script>location.replace("index.html")</script>')
     # The Kindle fetches these itself. Their stories must never be written here: these pages are public.
-    write("private.txt", "".join(f"{kind}|{feed['name']}|{feed['count']}|{feed['url']}\n"
-                                 for kind in ("news", "reads") for feed in config[kind] if feed.get("private")))
+    numbers = {url: n for n, url in enumerate(dict.fromkeys(feed["url"] for feed in public["news"]))}
+    write("private.txt", "".join(f"news|{n}|40|{url}\n" for url, n in numbers.items())
+          + "".join(f"reads|{feed['name']}|{feed['count']}|{feed['url']}\n" for feed in config["reads"] if feed.get("private")))
+    # What static/pick.js needs to choose from those news feeds as curate.py does.
+    by_url = {feed["url"]: feed for feed in public["news"]}
+    write("news.js", "var NEWS=" + json.dumps({
+        "feeds": [{"name": by_url[url]["name"], "url": url, "photos": by_url[url].get("photos", True), "signal": bool(by_url[url].get("signal"))} for url in numbers],
+        "topics": [[t, [numbers[f["url"]] for f in public["news"] if f["topic"] == t]] for t in topics], "sites": config["pages"],
+        "common": " ".join(sorted(curate.COMMON)), "skip": curate.SKIP.pattern, "minor": curate.MINOR.pattern, "light": curate.LIGHT}) + ";")
     # Full news stories are for the Kindle's owner only, so it fetches those itself too.
     for item in news:
         print("Chosen:", item["source"], "|", item["title"], "|", item["link"])
     write("pages.txt", "".join(whole(item, config["pages"]) for item in news))
-    write("photos.txt", "".join(f'{photo_name(i["link"], i["photo"])}|{i["photo"]}\n' for i in news if i["photo"]))
+    write("photos.txt", "".join(f'{photo_name(i["link"])}|{i["photo"]}\n' for i in news if i["photo"]))
     write("stamp.js", f'if(window.gotStamp){{gotStamp("{stamp}")}}')
 
     # The greeting uses this offset, since the Kindle's own time zone may be wrong.

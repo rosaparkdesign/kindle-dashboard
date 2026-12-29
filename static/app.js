@@ -91,6 +91,8 @@
   };
   /* What the page shows has changed under it. */
   window.relay = function () { lay(); page = Math.min(page, starts.length - 1); show(); };
+  /* Where the reader is, or nothing in the middle of something. */
+  window.reading = function () { return page === 0 ? doc.id : ''; };
   window.back = function () { return go(parent || 'home'); };
   window.turn = function (by) {
     var to = Math.max(0, Math.min(starts.length - 1, page + by));
@@ -198,6 +200,7 @@
     article = (document.querySelector('.article') || el('news')).id;
     try { if (localStorage.reopen === 'news') { first = 'news'; } localStorage.removeItem('reopen'); } catch (e) { /* no matter */ }
     go(first);
+    startPicking();
     listen();
     if (!listenToKindle()) { setTimeout(listenToKindle, 1500); }
     /* Never reload here: loading can bring the toolbar back, which would resize the page again. */

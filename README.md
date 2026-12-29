@@ -3,7 +3,9 @@
 A small set of static pages for the Kindle Paperwhite's built-in browser: headlines, longer reads and three games (five-letter word, memory pairs, minesweeper). Nothing is installed on the Kindle.
 
 - **Change what appears:** edit `feeds.json`. Any RSS feed with `<item>` entries works. Keep `full_text` false unless the source's licence allows republishing, because the published pages are public.
-- **News topics:** each news source has a `topic`. `curate.py` picks one story for each topic, in the order the topics first appear, and never the same subject twice.
+- **News topics:** each news source has a `topic`. `curate.py` picks one story for each topic, in the order the topics first appear, and never the same subject twice. `static/front.js` lays them out as a newspaper page.
+- **The Kindle's own choice:** the Kindle also fetches the news feeds itself, and `static/pick.js` chooses from them by the rules of `curate.py`, so the page is fresh between builds and after a tap on the refresh button. Change the rules in both files.
+- **News photos:** only the address a feed names is published, in `photos.txt`. The Kindle fetches the photo itself. `"photos": false` leaves out a source's photos.
 - **Full news stories:** the published pages hold only a summary. The Kindle fetches the full text of the chosen stories itself, from the source's feed, or from the story's page if the source is listed under `pages`, with the text that comes just before and after the story. `"signal": true` marks a source that only helps judge what is widely covered.
 - **Stories that may not be republished:** add `"private": true` to the source. They are left out of the published pages; the Kindle app fetches them itself, every three hours at most. `static/private.js` shows them.
 - **Home page:** a greeting for the time of day and a fact, new each day and at each tap, from `facts.json`, each with the source it was checked against. `picture` names a drawing from `art/home.js`.

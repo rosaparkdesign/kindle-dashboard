@@ -143,9 +143,12 @@
     }
     return out;
   }
+  window.FEED = { field: field, tidy: tidy, months: MONTHS };
   window.gotFeed = function (kind, source, count, xml) {
+    if (kind === 'news') { gotNews(source, count, xml); return; }
     try { found.push({ kind: kind, count: count, items: read(kind, source, count + 2, xml) }); } catch (e) { /* one odd feed must not take the page down */ }
   };
+  /* Photos for the front page that the Kindle has fetched. */
   window.PHOTOS = {};
   window.gotPhoto = function (name) { PHOTOS[name] = true; };
   window.gotPage = function (link, markup) {
@@ -171,7 +174,9 @@
   /* Put them among the stories already on the page. Two private articles go before each public one. */
   window.placePrivate = function () {
     var view = document.getElementById('view'), word = document.getElementById('word');
-    var docs = all(view, 'article'), stories = all(view, 'fromnews'), shown = {}, rows = all(document.getElementById('news'), 'item'), fetched = false, reads, i, j, spot;
+    var docs, stories, rows, shown = {}, fetched = false, reads, i, j, spot;
+    placeChoice();
+    docs = all(view, 'article'); stories = all(view, 'fromnews'); rows = all(document.getElementById('news'), 'item');
     for (i in pages) { if (pages.hasOwnProperty(i)) { fetched = true; } }
     for (i = 0; i < stories.length; i++) {
       shown[stories[i].getAttribute('data-title')] = true;
