@@ -57,14 +57,18 @@
     setTimeout(function () { answer(null); }, 20000);
   }
   function read(book, link) {
-    var note = link.getElementsByTagName('span')[0];
+    var note = link.getElementsByTagName('span')[0], mine = {};
     function say(text) { note.innerHTML = ''; note.appendChild(document.createTextNode(text)); }
     if (opening) { return false; }
-    opening = true;
+    opening = mine;
     say('Opening');
-    device.openBook(book.id, function (how) { if (how === 'failed') { opening = false; say('Could not open this one'); wayOut(); } });
-    /* The book covers this page. Have the row back to normal by the time it closes. */
-    setTimeout(function () { if (opening) { opening = false; say(book.author || ''); } }, 8000);
+    device.openBook(book.id, function (how) {
+      if (opening !== mine) { return; }
+      opening = false;
+      if (how === 'failed') { say('Could not open this one'); wayOut(); } else { say(book.author || ''); }
+    });
+    /* The Kindle may try for 30 seconds. A book that opens covers this page, and the row is back to normal when it closes. */
+    setTimeout(function () { if (opening === mine) { opening = false; say(book.author || ''); } }, 32000);
     return false;
   }
   window.showShelf = look;
