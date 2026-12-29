@@ -86,6 +86,8 @@
   window.fitGame = function () {
     var game = el('word'), room = el('view').clientHeight, size = 100;
     game.style.fontSize = '';
+    game.style.marginTop = 0;
     while (size > 60 && game.offsetHeight > room) { size -= 4; game.style.fontSize = size + '%'; }
+    game.style.marginTop = Math.max(0, Math.floor((room - game.offsetHeight) / 2)) + 'px';
   };
 }());

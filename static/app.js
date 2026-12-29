@@ -29,13 +29,8 @@
     ends.push(start + height);
   }
   function show() {
-    var last = starts.length - 1;
     view.scrollTop = starts[page];
     el('mask').style.height = Math.max(0, starts[page] + height - ends[page]) + 'px';
-    el('pager').style.visibility = last > 0 ? 'visible' : 'hidden';
-    el('count').innerHTML = (page + 1) + ' of ' + (last + 1);
-    el('prev').className = page > 0 ? '' : 'off';
-    el('next').className = page < last ? '' : 'off';
   }
   /* Fit the current doc to the screen, whose height changes when the Kindle's toolbar comes or goes. */
   function lay() {
@@ -68,13 +63,13 @@
     lay();
     /* Lists and articles reopen where you left them; tapping the tab you are on starts over. */
     page = again || document.body.className === 'story' ? 0 : Math.min(pages[name] || 0, starts.length - 1);
-    if (tab === 'reads') { el('after').innerHTML = ''; el('after').appendChild(document.createTextNode('Next: ' + beside(1).getAttribute('data-title'))); }
     show();
     return false;
   };
   window.turn = function (by) {
     var to = Math.max(0, Math.min(starts.length - 1, page + by));
     if (to !== page) { page = to; show(); }
+    else if (by > 0 && document.body.className === 'reads') { follow(1); } /* finished this one */
     return false;
   };
   /* The next article, or the one before; after the last comes the first. */
@@ -136,9 +131,11 @@
     }, 10000);
   };
   window.onload = function () {
+    var rows;
     view = el('view');
     spacer = document.createElement('div');
     view.appendChild(spacer);
+    for (rows = el('news').childNodes; rows.length > ROWS;) { el('news').removeChild(rows[ROWS]); } /* one screen of news */
     article = (document.querySelector('.article') || el('news')).id;
     go(el('news').firstChild ? 'news' : 'reads');
     listen();

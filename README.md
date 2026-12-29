@@ -9,7 +9,7 @@ A small set of static pages for the Kindle Paperwhite's built-in browser: headli
 - **Change the pictures:** edit `art/ink.js`, then run it to redraw them into `static/`.
 - **Time zone:** `build.py --timezone`, New York by default.
 
-Everything is one page, `index.html`, so moving around never reloads: News lists ten stories to a screen; Articles shows one at a time, swipe up for the next and sideways to keep reading.
+Everything is one page, `index.html`, so moving around never reloads: News lists ten stories on one screen; Articles shows one at a time, swipe up for the next and sideways to keep reading.
 
 ## Publishing
 

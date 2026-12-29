@@ -7,19 +7,10 @@ a{color:#000;text-decoration:none;-webkit-tap-highlight-color:rgba(0,0,0,0)}
 table{border-collapse:collapse;width:100%}
 td{vertical-align:top;padding:0}
 
-/* A back button on news stories, the page, a line with arrows, and the tabs. Heights are fixed; app.js reads them. */
-#top,#foot{display:none}
-#top a{display:block;width:180px;height:72px;line-height:78px;padding-left:20px}
-#top i{float:left;width:44px;height:44px;margin:16px 4px 0 0;background:url(prev.png) no-repeat}
+/* A back button on news stories, the page, and the tabs. Heights are fixed; app.js reads them. */
+#top{display:none}
+#top a{display:block;width:180px;height:72px;line-height:78px;padding-left:1.3em}
 #view{padding:0 1.3em}
-#foot{height:56px;line-height:56px;background:#fff}
-#pager{float:right;padding-right:12px}
-#pager a{float:left;width:66px;height:56px;background:url(prev.png) no-repeat 11px 6px}
-#pager #next{background-image:url(next.png)}
-#pager .off{visibility:hidden}
-#count{float:left}
-#down{display:block;visibility:hidden;margin:0 260px 0 28px;height:56px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#444}
-#down i{float:left;width:44px;height:44px;margin:7px 8px 0 0;background:url(down.png) no-repeat}
 #bar{background:#fff}
 #bar table{table-layout:fixed}
 #bar td{padding:8px 5px}
@@ -29,15 +20,11 @@ td{vertical-align:top;padding:0}
 .offline #bar .books{display:table-cell}
 .js body{overflow:hidden}
 .js .doc{display:none}
-.js #foot{display:block;position:absolute;left:0;right:0;bottom:79px}
 .js .story #top{display:block;position:absolute;top:0;left:0;right:0}
-.js .reads #down{visibility:visible}
-.js .word #foot{display:none}
-.js #view{position:absolute;top:0;left:0;right:0;bottom:135px;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+.js #view{position:absolute;top:0;left:0;right:0;bottom:84px;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
 .js .story #view{top:72px}
-.js .word #view{bottom:79px}
 .js #bar{position:absolute;left:0;right:0;bottom:0;height:76px}
-#mask{position:absolute;left:0;right:0;bottom:135px;height:0;background:#fff}
+#mask{position:absolute;left:0;right:0;bottom:84px;height:0;background:#fff}
 .word #mask{display:none}
 
 h1{font-size:2.1em;line-height:1.08;letter-spacing:-.02em;font-weight:normal;margin:0;padding:.5em 0 .3em}
@@ -48,9 +35,8 @@ p{margin:0 0 .85em}
 blockquote{margin:0 0 .85em;padding-left:1em;border-left:2px solid #000}
 .date{color:#444;margin:0 0 1.2em}
 /* Ten rows fill the screen: app.js makes 1em in here a tenth of its height. */
-.item{display:block;height:1em;overflow:hidden;border-top:1px solid #999;-webkit-box-sizing:border-box;box-sizing:border-box}
-.item:first-child{border-color:#fff}
-.item b{display:block;font-weight:normal;font-size:.29em;line-height:1.12;max-height:2.24em;overflow:hidden;padding-top:.2em}
+.item{display:block;height:1em;overflow:hidden}
+.item b{display:block;font-weight:normal;font-size:.28em;line-height:1.12;max-height:2.24em;overflow:hidden;margin-top:.3em}
 .item span{display:block;font-size:.21em;line-height:1.25;color:#444}
 .end{display:block;margin:1.4em auto 1em}
 .site{display:none}
@@ -58,9 +44,9 @@ blockquote{margin:0 0 .85em;padding-left:1em;border-left:2px solid #000}
 .offline .site{display:block}
 
 /* Five Letters */
-#mood{position:absolute;right:14px;top:2em;width:140px}
-#word{overflow:hidden}
-#grid{width:auto;margin:.6em auto .1em;font-size:1.15em}
+#mood{position:absolute;right:-21px;top:2em;width:140px}
+#word{position:relative}
+#grid{width:auto;margin:0 auto .1em;font-size:1.15em}
 #grid td{width:2.05em;height:2.05em;border:3px solid #fff;padding:0}
 #grid div{height:1.95em;line-height:1.95em;text-align:center;font-weight:bold;text-transform:uppercase}
 #say{text-align:center;height:1.5em;margin:0;font-size:.9em}
