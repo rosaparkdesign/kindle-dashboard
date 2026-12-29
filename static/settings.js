@@ -34,6 +34,7 @@
     say('refresh', '');
     read();
   };
+  window.airplaneOn = function () { return !!state.airplane; };
   window.fitSettings = function (height) {
     var all = rows(), shown = 0, i, tall;
     for (i = 0; i < all.length; i++) { if (all[i].style.display !== 'none') { shown++; } }
@@ -58,7 +59,7 @@
       device.refresh();
     } else if (name === 'restart') {
       if (sure) { say('restart', 'Restarting'); device.restart(); } else { sure = true; say('restart', 'Tap again'); }
-    } else if (name !== 'battery') { device.open(name); }
+    } else if (name === 'wifi' && can('networks')) { return go('networks'); }
     return false;
   };
   window.setLight = function (by) {

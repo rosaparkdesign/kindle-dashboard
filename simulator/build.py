@@ -26,18 +26,26 @@ window.kindle = { messaging: { sendMessage: function () {
 } } };
 // A pretend Kindle for the settings page. Nothing here touches a real device.
 window.DEVICE = (function () {
-  var now = { airplane: false, wifi: 'Home Wi-Fi', light: 12, battery: 83 };
+  var now = { airplane: false, wifi: 'Home Wi-Fi', light: 12, battery: 83 }, saved = { 'Home Wi-Fi': 1 };
+  var near = [['Home Wi-Fi', true, 4], ['Corner Cafe', false, 3], ['Neighbors 5G', true, 2], ['Garden Studio', true, 1]];
   return {
-    can: ['airplane', 'wifi', 'light', 'battery', 'refresh', 'browser', 'settings', 'restart'],
+    can: ['airplane', 'wifi', 'networks', 'light', 'battery', 'refresh', 'restart'],
     read: function (done) { done({ airplane: now.airplane, wifi: now.airplane ? '' : now.wifi, light: now.light, battery: now.battery }); },
     airplane: function (on) { now.airplane = on; },
     light: function (level) { now.light = level; },
     refresh: function () {},
     restart: function () { location.reload(); },
-    open: function (name) {
-      document.getElementById('news').innerHTML = '<p style="font-size:28px;padding-top:40px">The Kindle\u2019s own ' +
-        { wifi: 'Wi-Fi screen', browser: 'web browser', settings: 'settings' }[name] + ' opens here.</p>';
-      go('news');
+    networks: function (done) {
+      setTimeout(function () {
+        done(near.map(function (n) { return { name: n[0], secure: n[1], strength: n[2], known: !!saved[n[0]], joined: n[0] === now.wifi }; }));
+      }, 1200);
+    },
+    // Any password works here, except "wrong".
+    join: function (name, password, done) {
+      setTimeout(function () {
+        if (password === 'wrong') { done('password'); return; }
+        now.wifi = name; saved[name] = 1; done('ok');
+      }, 1500);
     }
   };
 }());

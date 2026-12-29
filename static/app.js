@@ -2,6 +2,7 @@
    Long docs turn like book pages, which suits e-ink better than scrolling. */
 (function () {
   var ROWS = 7, SPOTS = 7, EDGE = 72; /* a tap this close to the top goes home */
+  var SHEETS = { settings: 'home', networks: 'settings', password: 'networks' }; /* settings pages, and where each leads back to */
   var parent, doc, page = 0, pages = {}, article, swiped = 0, view, spacer, starts, ends, height;
   function now() { return new Date().getTime(); }
   function el(id) { return document.getElementById(id); }
@@ -55,11 +56,11 @@
     again = doc && doc.id === name;
     if (doc) { pages[doc.id] = page; doc.style.display = 'none'; }
     doc = el(name);
-    tab = doc.className.indexOf('article') > 0 ? 'reads' : GAMES[name] ? 'word' : name === 'home' || name === 'settings' ? name : 'news';
+    tab = doc.className.indexOf('article') > 0 ? 'reads' : GAMES[name] ? 'word' : name === 'home' ? name : SHEETS[name] ? 'settings' : 'news';
     if (tab === 'reads') { article = name; }
     document.body.className = doc.className.indexOf('fromnews') > 0 ? 'story' : tab;
     /* Pages that open from another one get a way back to it. */
-    parent = document.body.className === 'story' ? 'news' : tab === 'settings' ? 'home' : tab === 'word' && name !== 'games' ? 'games' : '';
+    parent = document.body.className === 'story' ? 'news' : tab === 'settings' ? SHEETS[name] : tab === 'word' && name !== 'games' ? 'games' : '';
     el('top').className = parent ? 'on' : '';
     el('tab-news').className = tab === 'news' ? 'on' : '';
     el('tab-reads').className = tab === 'reads' ? 'on' : '';
@@ -67,6 +68,8 @@
     if (GAMES[name]) { GAMES[name].show(); }
     if (name === 'home') { showHome(); }
     if (name === 'settings') { showSettings(); }
+    if (name === 'networks') { showNetworks(); }
+    if (name === 'password') { showPassword(); }
     doc.style.display = 'block';
     lay();
     /* Lists and articles reopen where you left them; tapping the tab you are on starts over. */
@@ -74,6 +77,8 @@
     show();
     return false;
   };
+  /* What the page shows has changed under it. */
+  window.relay = function () { lay(); page = Math.min(page, starts.length - 1); show(); };
   window.back = function () { return go(parent || 'home'); };
   window.turn = function (by) {
     var to = Math.max(0, Math.min(starts.length - 1, page + by));

@@ -133,7 +133,7 @@ GAMES = (("word", "Five letters"), ("pairs", "Memory pairs"), ("mines", "Mineswe
 
 # On the Kindle, static/device.js says which of these work; settings.js hides the rest.
 SETTINGS = (("airplane", "Airplane Mode"), ("wifi", "Wi-Fi"), ("light", "Brightness"), ("battery", "Battery"),
-            ("refresh", "Get the latest stories"), ("browser", "Web browser"), ("settings", "All Kindle settings"), ("restart", "Restart"))
+            ("refresh", "Get the latest stories"), ("restart", "Restart"))
 
 
 def setting(name, label):
@@ -223,7 +223,9 @@ def build(config, load, out, now):
             + '<div class="doc play" id="pairs"><p class="note"></p><table class="board"></table><p class="keys"></p></div>'
             + '<div class="doc play" id="mines"><p class="note"></p><table class="board"></table><p class="keys"></p></div>'
             + f'<div class="doc" id="games">{choices}</div>'
-            + '<div class="doc" id="settings"><div class="head"><img src="settings.png" alt=""><h1>Settings</h1></div>' + "".join(setting(*s) for s in SETTINGS) + "</div>")
+            + '<div class="doc" id="settings"><div class="head"><img src="settings.png" alt=""><h1>Settings</h1></div>' + "".join(setting(*s) for s in SETTINGS) + "</div>"
+            + '<div class="doc" id="networks"><div class="head"><img src="wifi.png" alt=""><h1>Wi-Fi</h1></div></div>'
+            + '<div class="doc" id="password"><div class="head"><h1 id="joining"></h1></div><p id="typed"></p><div id="board"></div></div>')
     stamp = f"{now:%Y%m%d%H%M%S}"
     nav = "".join(f'<td class="{name}"><a id="tab-{name}" onclick="{action}">{label}</a></td>' for name, label, action in TABS)
     write("index.html",
@@ -237,7 +239,7 @@ def build(config, load, out, now):
           '<script src="private.js"></script><script>placePrivate()</script>'
           '<script src="words.js"></script><script src="game.js"></script><script src="pairs.js"></script><script src="mines.js"></script><script src="facts.js"></script><script src="home.js"></script>'
           + ('<script src="device.js"></script>' if (ROOT / "static/device.js").exists() else "") +
-          '<script src="settings.js"></script><script src="app.js"></script>'
+          '<script src="settings.js"></script><script src="wifi.js"></script><script src="app.js"></script>'
           f'<script>watchStamp("{stamp}")</script></body></html>')
     # The Kindle checks for this file before it accepts an update.
     write("word.html", '<!DOCTYPE html><title>Moved</title><script>location.replace("index.html")</script>')

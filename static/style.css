@@ -73,6 +73,24 @@ blockquote{margin:0 0 .85em;padding-left:1em;border-left:2px solid #000}
 #set-light a:first-of-type{text-align:right}
 #set-light span{width:1.6em;text-align:center}
 
+/* Our own Wi-Fi pages: the networks nearby, and a keyboard. */
+.net{height:88px;line-height:88px;font-size:1.15em;overflow:hidden}
+.net a{display:block;height:100%;cursor:pointer}
+.net b{float:left;font-weight:normal;max-width:12.5em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.net span{float:right;color:#666}
+#joining{font-size:50px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#typed{height:110px;line-height:110px;margin:0;font-size:1.5em;overflow:hidden;white-space:pre}
+#typed.empty{color:#999}
+#board table{table-layout:fixed;margin:0 auto}
+#board td{padding:3px}
+#board a{display:block;height:82px;line-height:80px;font-size:1.25em;text-align:center;background:#eee;cursor:pointer}
+#board .line2{width:90%}
+#board .wide{width:15%}
+#board .wide a,#board .space a{font-size:1em}
+#board .lit a{background:#000;color:#fff}
+#board .join a{color:#999}
+#board.ready .join a{background:#000;color:#fff}
+
 /* Five Letters: square tiles as big as the screen allows; game.js shrinks the em if they don't fit. */
 #word{position:relative}
 #mood{position:absolute;right:-22px;top:.4em;width:112px}
