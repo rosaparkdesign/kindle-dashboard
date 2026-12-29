@@ -127,7 +127,8 @@
       if (now() - swiped < 600) { e.preventDefault(); e.stopPropagation(); return; }
       while (node && node !== view) { if (node.nodeName === 'A') { return; } node = node.parentNode; }
       /* In Articles, the bottom quarter leads to the next article, like a swipe up. */
-      if (document.body.className === 'reads' && e.clientY > height * 0.75) { follow(1); }
+      if (doc.id === 'home') { nextFact(); }
+      else if (document.body.className === 'reads' && e.clientY > height * 0.75) { follow(1); }
       else if (doc.id !== 'word') { turn(e.clientX < window.innerWidth * 0.3 ? -1 : 1); }
     }, true);
   }
