@@ -6,7 +6,7 @@
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var KEEP = { p: 'p', li: 'p', blockquote: 'blockquote', h1: 'h2', h2: 'h2', h3: 'h3', h4: 'h3' };
   var SKIP = 'script|style|figure|figcaption|iframe|table|form|noscript|svg|button';
-  var BUTTONS = /^(subscribe( now)?|share|support|leave a comment|give a gift subscription|get more from .*|thanks for reading.*|(watch|read more|listen|more|related): .*)$/i;
+  var BUTTONS = /^(subscribe( now)?|share|support|leave a comment|give a gift subscription|get more from .*|thanks for reading.*|(watch|read more|listen|more|related): .*|the post .* appeared first on .*|join the reasons to be cheerful community .*|join cancel anytime|weighed down by negative news\?|wait, you.re not a member yet\?|enter your email below .*|or click here to choose exactly .*|\[contact-form.*)$/i;
   var found = [], pages = {};
 
   function decode(text) {
@@ -31,10 +31,13 @@
   }
   /* Reduce a story to [tag, lines] blocks. */
   function blocks(markup) {
-    var out = [], tag = 'p', lines = [''], quote = false, i, parts, name, closing;
+    var out = [], tag = 'p', lines = [''], quote = false, strong = false, plain = false, i, parts, name, closing;
     function flush() {
       var kept = [], j, line;
       for (j = 0; j < lines.length; j++) { line = tidy(lines[j]); if (line) { kept.push(line); } }
+      /* Interviewers' questions come as paragraphs all in bold. */
+      if (tag === 'p' && kept.length && !plain) { tag = 'h3'; }
+      plain = false;
       if (kept.length && !BUTTONS.test(kept.join(' '))) { out.push([tag, kept]); }
       lines = [''];
       tag = quote ? 'blockquote' : 'p';
@@ -43,10 +46,15 @@
     markup = markup.replace(/<(p|div|span)\b[^>]*class="[^"]*caption-text[^"]*"[^>]*>[\s\S]*?<\/\1>/gi, ' ');
     parts = markup.split(/(<[^>]*>)/);
     for (i = 0; i < parts.length; i++) {
-      if (parts[i].charAt(0) !== '<') { lines[lines.length - 1] += parts[i]; continue; }
+      if (parts[i].charAt(0) !== '<') {
+        lines[lines.length - 1] += parts[i];
+        if (!strong && tidy(parts[i])) { plain = true; }
+        continue;
+      }
       name = (/^<\/?([a-z0-9]+)/i.exec(parts[i]) || ['', ''])[1].toLowerCase();
       closing = parts[i].charAt(1) === '/';
       if (name === 'br') { lines.push(''); }
+      if (name === 'strong' || name === 'b') { strong = !closing; }
       if (name === 'div') { flush(); }
       if (!KEEP.hasOwnProperty(name)) { continue; }
       if (name === 'blockquote') { quote = !closing; }
@@ -60,6 +68,7 @@
     var chunks = xml.split(/<(?:item|entry)(?:\s[^>]*)?>/).slice(1), items = [], i, body, last, when, whole, date;
     for (i = 0; i < chunks.length && items.length < count; i++) {
       whole = field(chunks[i], ['content:encoded', 'content']);
+      whole = whole.replace(/<h\d[^>]*>\s*donating = loving[\s\S]*$/i, ''); /* The Marginalian's appeal, the same under every piece */
       body = blocks(whole || field(chunks[i], ['description', 'summary']));
       last = body.length ? body[body.length - 1][1].join(' ') : '';
       /* Skip posts for paying readers and cut-off ones: Articles are read whole. */
