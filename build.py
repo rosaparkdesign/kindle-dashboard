@@ -229,6 +229,8 @@ def build(config, load, out, now):
     write("private.txt", "".join(f"{kind}|{feed['name']}|{feed['count']}|{feed['url']}\n"
                                  for kind in ("news", "reads") for feed in config[kind] if feed.get("private")))
     # Full news stories are for the Kindle's owner only, so it fetches those itself too.
+    for item in news:
+        print("Chosen:", item["source"], "|", item["title"], "|", item["link"])
     write("pages.txt", "".join(whole(item, config["pages"]) for item in news))
     write("stamp.js", f'if(window.gotStamp){{gotStamp("{stamp}")}}')
 
