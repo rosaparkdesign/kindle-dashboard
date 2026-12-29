@@ -126,7 +126,7 @@ def e(text):
     return html.escape(text, quote=True)
 
 
-TABS = (("news", "News", "return go('news')"), ("reads", "Articles", "return go('reads')"),
+TABS = (("news", "News", "return go('news')"), ("reads", "Inspo", "return go('reads')"),
         ("word", "Games", "return go('games')"), ("books", "Books", "return goBooks()"))
 GAMES = (("word", "Five letters"), ("pairs", "Memory pairs"), ("mines", "Minesweeper"))
 
@@ -183,7 +183,7 @@ def readable(item, sites, load):
 
 
 def story(item, name, kind):
-    byline = " · ".join(x for x in (item["source"], item["author"], item["when"] and f'{item["when"]:%-d %B}') if x)
+    byline = " · ".join(x for x in (item["author"], item["when"] and f'{item["when"]:%-d %B}') if x)
     body = "".join(f"<{tag}>{e(text)}</{tag}>" for tag, text in item["body"])
     link = item["link"] if item["link"].startswith(("https://", "http://")) else ""
     host = urllib.parse.urlsplit(link).netloc.removeprefix("www.")
@@ -191,8 +191,26 @@ def story(item, name, kind):
     more = (f'<p class="site">{excerpt}The original is at {e(host)}.</p>'
             f'<p class="outside">{excerpt}<a href="{e(link)}"><u>Open the original page</u></a></p>') if link else ""
     credit = f'<p>{e(item["credit"])}</p>' if item["credit"] else ""
-    return (f'<div class="doc {kind}" id="{name}" data-title="{e(item["title"])}" data-link="{e(link)}"><h1>{e(item["title"])}</h1>'
-            f'<p class="date">{e(byline)}</p>{body}{credit}{more}<img class="end" src="end.png" alt=""></div>')
+    return (f'<div class="doc {kind}" id="{name}" data-title="{e(item["title"])}" data-link="{e(link)}"><p class="from">{e(item["source"])}</p><h1>{e(item["title"])}</h1>'
+            + (f'<p class="date">{e(byline)}</p>' if byline else "") + f'{body}{credit}{more}<img class="end" src="end.png" alt=""></div>')
+
+
+def todays(works, day):
+    """Two works of art and two of design, moving on through works.json each day."""
+    out = []
+    for n in range(2):
+        for kind in ("Art", "Design"):
+            some = [w for w in works if w["kind"] == kind]
+            if n < len(some):
+                out.append(some[(day * 2 + n) % len(some)])
+    return out
+
+
+def work(item, name):
+    """app.js gives the picture whatever room the words leave."""
+    facts = " · ".join(e(item[x]) for x in ("maker", "year", "place") if item.get(x))
+    return (f'<div class="doc article work" id="{name}" data-title="{e(item["title"])}"><p class="from">{e(item["kind"])}</p>'
+            f'<div class="frame"><img src="{e(item["image"])}" alt=""></div><h2>{e(item["title"])}</h2><p class="date">{facts}</p><p>{e(item["why"])}</p></div>')
 
 
 def build(config, load, out, now):
@@ -206,6 +224,9 @@ def build(config, load, out, now):
     out.mkdir(parents=True, exist_ok=True)
     for path in (ROOT / "static").iterdir():
         shutil.copy(path, out)
+    works = todays(json.loads((ROOT / "works.json").read_text(encoding="utf-8")), now.toordinal()) if (ROOT / "works.json").exists() else []
+    for item in works:
+        shutil.copy(ROOT / "works" / item["image"], out)
 
     def write(name, text):
         (out / name).write_text(text, encoding="utf-8")
@@ -219,6 +240,7 @@ def build(config, load, out, now):
     docs = (home + '<div class="doc" id="news"><div class="head"><img src="news.png" alt=""><h1>News</h1></div>' + "".join(row(i, f"n{n}") for n, i in enumerate(news)) + "</div>"
             + "".join(story(i, f"n{n}", "fromnews") for n, i in enumerate(news))
             + "".join(story(i, f"r{n}", "article") for n, i in enumerate(reads))
+            + "".join(work(w, f"w{n}") for n, w in enumerate(works))
             + f'<div class="doc" id="word">{game}</div>'
             + '<div class="doc play" id="pairs"><p class="note"></p><table class="board"></table><p class="keys"></p></div>'
             + '<div class="doc play" id="mines"><p class="note"></p><table class="board"></table><p class="keys"></p></div>'
@@ -263,7 +285,7 @@ def build(config, load, out, now):
         answers.pop()
     write("words.js", f"var ANSWERS='{' '.join(answers)}'.split(' ');var GUESSES='{' '.join(sorted(guesses))}';")
     # The Kindle app downloads this one file, so it can show everything offline.
-    files = sorted(p for p in out.iterdir() if p.suffix in (".html", ".css", ".js", ".png", ".ttf", ".txt"))
+    files = sorted(p for p in out.iterdir() if p.suffix in (".html", ".css", ".js", ".png", ".jpg", ".ttf", ".txt"))
     with tarfile.open(out / "site.tar.gz", "w:gz") as bundle:
         for path in files:
             bundle.add(path, arcname=path.name)

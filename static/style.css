@@ -11,8 +11,8 @@ td{vertical-align:top;padding:0}
 
 /* A back arrow on pages that open from another one, the page, and the tabs. Heights are fixed; app.js reads them. */
 #top{display:none}
-#top a{display:block;width:100px;height:72px;padding-left:1.3em;cursor:pointer}
-#top img{display:block;height:36px;padding-top:20px}
+#top a{display:block;width:100px;height:88px;padding-left:1.3em;cursor:pointer}
+#top img{display:block;height:36px;padding-top:40px}
 #view{padding:0 1.3em}
 #bar{background:#fff}
 #bar table{table-layout:fixed}
@@ -24,8 +24,9 @@ td{vertical-align:top;padding:0}
 .js body{overflow:hidden}
 .js .doc{display:none}
 .js #top.on{display:block;position:absolute;top:0;left:0;z-index:1}
-.js #view{position:absolute;top:0;left:0;right:0;bottom:84px;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
-.js .story #view,.js .settings #view{top:72px}
+.js #view{position:absolute;top:44px;left:0;right:0;bottom:84px;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+.js .home #view{top:0}
+.js .story #view,.js .settings #view{top:88px}
 .settings .head{height:112px}
 .settings .head h1{padding-top:14px}
 .settings .head img{margin-top:0}
@@ -47,12 +48,21 @@ blockquote{margin:0 0 .85em;padding-left:1em;border-left:2px solid #000}
 .item{display:block;height:1em;overflow:hidden}
 .item b{display:block;font-weight:normal;font-size:.26em;line-height:1.14;max-height:2.28em;overflow:hidden;margin-top:.22em}
 .item span{display:block;font-size:.175em;line-height:1.4;color:#666}
-.spot{display:block;height:128px;margin:22px 0 0 auto}
+.from{height:40px;line-height:40px;margin:0;font-size:.9em}
+.spot{display:block;height:128px;margin:-40px 0 0 auto}
 .spot + h1{padding-top:.25em}
 .end{display:block;margin:1.4em auto 1em}
 .site{display:none}
 .offline .outside{display:none}
 .offline .site{display:block}
+
+/* Art and design: the picture in the middle, the words below. app.js sets the frame's height. */
+.work .frame{overflow:hidden;text-align:center;white-space:nowrap}
+.work .frame img{max-width:100%;vertical-align:middle}
+.work h2{margin:.7em 0 .1em}
+.work .date{margin:0 0 .5em}
+.work p{font-size:.92em}
+.work p:last-child{margin:0}
 
 /* Home: everything in the middle, with a lot of room around it. app.js sets the table's height. */
 #home td{vertical-align:middle;text-align:center}
@@ -63,7 +73,7 @@ blockquote{margin:0 0 .85em;padding-left:1em;border-left:2px solid #000}
 
 /* Settings: three dots at the top right of the home page, and a page of large rows. settings.js sets their height. */
 #gear{display:none;position:absolute;top:0;right:0;width:120px;height:100px;cursor:pointer;z-index:1}
-#gear img{position:absolute;top:26px;right:1.3em}
+#gear img{position:absolute;top:44px;right:1.3em}
 .home #gear.on{display:block}
 .set{overflow:hidden;font-size:1.15em}
 .set b{float:left;font-weight:normal}

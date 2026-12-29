@@ -107,13 +107,14 @@
     }
   }
   function story(item, id, kind) {
-    var doc = make('div', 'doc ' + kind), byline = [item.source], end = make('img', 'end');
+    var doc = make('div', 'doc ' + kind), byline = [], end = make('img', 'end');
     if (item.author && item.author !== item.source) { byline.push(item.author); }
     if (item.when) { byline.push(item.when); }
     doc.id = id;
     doc.setAttribute('data-title', item.title);
+    doc.appendChild(make('p', 'from', item.source));
     doc.appendChild(make('h1', '', item.title));
-    doc.appendChild(make('p', 'date', byline.join(' \u00b7 ')));
+    if (byline.length) { doc.appendChild(make('p', 'date', byline.join(' \u00b7 '))); }
     addBlocks(doc, item.body, null);
     end.src = 'end.png';
     doc.appendChild(end);
@@ -160,7 +161,7 @@
     if (size(body) < 600) { return false; }
     for (node = doc.firstChild; node; node = next) {
       next = node.nextSibling;
-      if (node.nodeName !== 'H1' && node.className !== 'date' && node.className !== 'end') { doc.removeChild(node); }
+      if (node.nodeName !== 'H1' && node.className !== 'from' && node.className !== 'date' && node.className !== 'end') { doc.removeChild(node); }
     }
     addBlocks(doc, body, all(doc, 'end')[0]);
     return true;

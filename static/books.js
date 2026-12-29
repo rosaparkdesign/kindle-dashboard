@@ -30,6 +30,15 @@
     for (i = 0; list && i < list.length; i++) { add(list[i].title || 'Untitled', list[i].author || '', opener(list[i])); }
     if (list) { if (el('shelf').offsetHeight) { relay(); } } else { wayOut(); }
   }
+  /* The jailbreak leaves its own item in the library. It is no book, so it stays off the shelf. */
+  function real(list) {
+    var out = [], i, title;
+    for (i = 0; list && i < list.length; i++) {
+      title = (list[i].title || '').replace(/\s*\bJAILBROKEN\b\s*/g, ' ').replace(/^ | $/g, '');
+      if (title || !list[i].title) { out.push({ id: list[i].id, title: title, author: list[i].author }); }
+    }
+    return list && out;
+  }
   function look() {
     var mine = asked += 1;
     if (!shown) { draw([], 'Looking for your books'); }
@@ -38,6 +47,7 @@
       if (mine !== asked) { return; }
       asked++;
       if (!list && shown) { return; } /* better the old list than none */
+      list = real(list);
       now = JSON.stringify(list);
       if (list && now === shown) { return; } /* e-ink flickers, so draw only what is new */
       shown = list ? now : '';
