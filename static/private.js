@@ -6,7 +6,7 @@
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var KEEP = { p: 'p', li: 'p', blockquote: 'blockquote', h1: 'h2', h2: 'h2', h3: 'h3', h4: 'h3' };
   var SKIP = 'script|style|figure|figcaption|iframe|table|form|noscript|svg|button';
-  var BUTTONS = /^(subscribe( now)?|share|leave a comment|give a gift subscription|get more from .*|thanks for reading.*|(watch|read more|listen|more|related): .*)$/i;
+  var BUTTONS = /^(subscribe( now)?|share|support|leave a comment|give a gift subscription|get more from .*|thanks for reading.*|(watch|read more|listen|more|related): .*)$/i;
   var found = [], pages = {};
 
   function decode(text) {
@@ -142,20 +142,26 @@
   /* Swap a news summary for the full story, if the Kindle has it. */
   function complete(doc) {
     var body = pages.hasOwnProperty(doc.getAttribute('data-link')) ? pages[doc.getAttribute('data-link')] : [], node, next;
-    if (size(body) < 600) { return; }
+    if (size(body) < 600) { return false; }
     for (node = doc.firstChild; node; node = next) {
       next = node.nextSibling;
       if (node.nodeName !== 'H1' && node.className !== 'date' && node.className !== 'end') { doc.removeChild(node); }
     }
     addBlocks(doc, body, all(doc, 'end')[0]);
+    return true;
   }
   /* Put them among the stories already on the page. Two private articles go before each public one. */
   window.placePrivate = function () {
     var view = document.getElementById('view'), word = document.getElementById('word');
-    var docs = all(view, 'article'), stories = all(view, 'fromnews'), shown = {}, reads, i, spot;
+    var docs = all(view, 'article'), stories = all(view, 'fromnews'), shown = {}, rows = all(document.getElementById('news'), 'item'), fetched = false, reads, i, j, spot;
+    for (i in pages) { if (pages.hasOwnProperty(i)) { fetched = true; } }
     for (i = 0; i < stories.length; i++) {
       shown[stories[i].getAttribute('data-title')] = true;
-      complete(stories[i]);
+      /* Only whole articles belong in News, so a story the Kindle could not fetch gives way to the next one. */
+      if (!complete(stories[i]) && fetched) {
+        view.removeChild(stories[i]);
+        for (j = rows.length - 1; j >= 0; j--) { if (rows[j].getAttribute('href') === '#' + stories[i].id) { rows[j].parentNode.removeChild(rows[j]); } }
+      }
     }
     reads = mix('reads', shown);
     for (i = 0; i < reads.length; i++) {

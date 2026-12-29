@@ -20,7 +20,10 @@
     {"topic": "Arts", "name": "PBS News", "url": "https://www.pbs.org/newshour/feeds/rss/arts"},
     {"topic": "Ideas", "name": "The Conversation", "url": "https://theconversation.com/us/articles.atom"},
     {"topic": "Climate", "name": "Grist", "url": "https://grist.org/feed/"},
-    {"topic": "Climate", "name": "The Conversation", "url": "https://theconversation.com/us/environment/articles.atom"}
+    {"topic": "Climate", "name": "The Conversation", "url": "https://theconversation.com/us/environment/articles.atom"},
+    {"topic": "Technology", "name": "The Conversation", "url": "https://theconversation.com/us/technology/articles.atom"},
+    {"topic": "Health", "name": "KFF Health News", "url": "https://kffhealthnews.org/feed/"},
+    {"topic": "Health", "name": "PBS News", "url": "https://www.pbs.org/newshour/feeds/rss/health"}
   ],
   "pages": {
     "PBS News": {"start": "<div class=\"body-text\">", "end": "<aside class=\"post__aside"},

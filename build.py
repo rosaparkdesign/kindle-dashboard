@@ -145,6 +145,25 @@ def whole(item, sites):
     return "" if any("|" in x or "\n" in x for x in line) or not item["link"].startswith("https://") else "|".join(line) + "\n"
 
 
+def readable(item, sites, load):
+    """Can the Kindle show the whole article? Only looks: the text is not published."""
+    line = whole(item, sites).rstrip("\n")
+    if not line:
+        return False
+    _, address, start, end = line.split("|")
+    try:
+        page = load({"url": address}).decode("utf-8", "replace").replace("\n", " ")
+    except OSError as error:  # says nothing about the article, and the Kindle makes its own check
+        print(f"Could not check {address}: {error}", file=sys.stderr)
+        return True
+    inside = page.partition(start)[2].partition(end)
+    words = sum(len(text.split()) for _, text in blocks(inside[0].replace("<![CDATA[", "").replace("]]>", "")))
+    if not inside[1] or words < 150:
+        print(f"Left out, no full article: {item['title']}")
+        return False
+    return True
+
+
 def story(item, name, kind):
     byline = " · ".join(x for x in (item["source"], item["author"], item["when"] and f'{item["when"]:%-d %B}') if x)
     body = "".join(f"<{tag}>{e(text)}</{tag}>" for tag, text in item["body"])
@@ -161,7 +180,8 @@ def story(item, name, kind):
 def build(config, load, out, now):
     public = {kind: [feed for feed in config[kind] if not feed.get("private")] for kind in ("news", "reads")}
     topics = list(dict.fromkeys(feed["topic"] for feed in public["news"]))
-    news = choose([(t, gather([f for f in public["news"] if f["topic"] == t], load)) for t in topics], now)
+    news = choose([(t, gather([f for f in public["news"] if f["topic"] == t], load)) for t in topics], now,
+                  (lambda item: readable(item, config["pages"], load)) if load is fetch else lambda item: True)
     reads = collect(public["reads"], load)
     if (public["news"] or public["reads"]) and not news and not reads:
         raise SystemExit("Every feed failed; leaving the published pages alone.")

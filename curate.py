@@ -40,8 +40,9 @@ def same(one, other):
     return any(alike(a, b) for a in one[0] for b in other[0]) or sum(any(alike(a, b) for b in other[1]) for a in one[1]) >= 4
 
 
-def choose(topics, now):
-    """topics: [(label, [feed, ...])], each feed a list of items. The first topic is the most covered story."""
+def choose(topics, now, readable=lambda item: True):
+    """topics: [(label, [feed, ...])], each feed a list of items. The first topic is the most covered story.
+    readable(item) says whether the whole article can be shown; the next best story is taken when it can't."""
     everything = {i["title"]: i for _, feeds in topics for feed in feeds for i in feed}.values()
     # Measure age from the newest story, so saved sample feeds work too.
     now = min([now, max((i["when"] for i in everything if i["when"]), default=now)])
@@ -56,7 +57,7 @@ def choose(topics, now):
     hard = [i for label, feeds in topics[:3] for feed in feeds for i in feed]
     chosen, used = [], []
     for number, (label, feeds) in enumerate(topics):
-        best = None
+        candidates = []
         for preference, feed in enumerate(feeds):
             for place, item in enumerate(feed):
                 age = (now - item["when"]) / timedelta(days=1) if item["when"] else 9
@@ -70,9 +71,10 @@ def choose(topics, now):
                 if number < 3:
                     sources, stories = coverage(item)
                     score += 2 * sources + min(stories, 12) * (0.5 if number == 0 else 0.1)
-                if best is None or score > best[0]:
-                    best = (score, item)
+                candidates.append((score, item))
+        candidates.sort(key=lambda c: -c[0])
+        best = next((item for _, item in candidates[:6] if readable(item)), None)
         if best:
-            chosen.append({**best[1], "topic": label})
-            used.append(best[1]["source"])
+            chosen.append({**best, "topic": label})
+            used.append(best["source"])
     return chosen
