@@ -37,6 +37,7 @@ install_app() {
 	if ! cmp -s "$HOME_DIR/site/stamp.js" "$TARGET/stamp.js"; then
 		cp "$HOME_DIR"/site/* "$TARGET/" 2>/dev/null || log "saved pages could not all be copied"
 	fi
+	[ -s "$PRIVATE_DIR/mine.js" ] && cp "$PRIVATE_DIR/mine.js" "$TARGET/mine.js"
 	[ -s "$TARGET/index.html" ] || return 1
 	cp "$HOME_DIR/config.xml" "$TARGET/" 2>> "$LOG"
 	sqlite3 "$DB" 2>> "$LOG" <<EOF
@@ -48,13 +49,50 @@ INSERT OR REPLACE INTO properties(handlerId,name,value) VALUES('$APP_ID','suppor
 EOF
 }
 
+# Stories that must not be on the public site come straight from their feeds to this Kindle.
+# $1 lists them, one "kind|name|count|address" a line. static/private.js reads the result, mine.js.
+PRIVATE_DIR="$HOME_DIR/private"
+PRIVATE_FRESH_FOR=10800
+js_text() { # Make a feed safe inside a JavaScript string, and leave out attributes, which are most of its size. $1: stories wanted.
+	tr '\n\r\t' '   ' | tr -d '\000-\010\013\014\016-\037' | sed -e 's/<\/item>/&\n/g' -e 's/<\/entry>/&\n/g' | head -n $(($1 + 3)) |
+		sed -e 's/<\([a-zA-Z][a-zA-Z0-9]*\) [^<>]*>/<\1>/g' -e 's/\\/\\\\/g' -e 's/"/\\"/g' \
+			-e "s/$(printf '\342\200\250')/ /g" -e "s/$(printf '\342\200\251')/ /g" | tr -d '\n'
+}
+fetch_private() {
+	mkdir -p "$PRIVATE_DIR"
+	: > /tmp/daily.mine
+	while IFS='|' read -r kind name count address; do
+		case "$kind" in news | reads) ;; *) continue ;; esac
+		case "$count" in '' | *[!0-9]*) continue ;; esac
+		case "$address" in https://*) ;; *) continue ;; esac
+		saved="$PRIVATE_DIR/$(echo "$address" | tr -c 'A-Za-z0-9\n' '_').js"
+		age=$PRIVATE_FRESH_FOR
+		[ -s "$saved" ] && age=$(($(date +%s) - $(date -r "$saved" +%s)))
+		if [ $age -ge $PRIVATE_FRESH_FOR ] || [ $age -lt 0 ]; then
+			if curl -fsSL -m 25 --max-filesize 4000000 -o /tmp/daily.feed "$address" 2>> "$LOG" && grep -q -e '<item' -e '<entry' /tmp/daily.feed; then
+				{
+					printf 'gotFeed("%s","%s",%s,"' "$kind" "$(printf '%s' "$name" | tr -d '"\\')" "$count"
+					js_text "$count" < /tmp/daily.feed
+					printf '");\n'
+				} > /tmp/daily.one && cp /tmp/daily.one "$saved" && log "fetched $name"
+			else
+				log "could not fetch $name, keeping what was saved"
+			fi
+		fi
+		[ -s "$saved" ] && cat "$saved" >> /tmp/daily.mine
+	done < "$1"
+	cp /tmp/daily.mine "$PRIVATE_DIR/mine.js"
+	cp /tmp/daily.mine "$TARGET/mine.js"
+	rm -f /tmp/daily.feed /tmp/daily.one /tmp/daily.mine
+}
+
 # Fetch new stories without getting in the way. The open page notices stamp.js and reloads itself.
 update() {
 	last=$(cat /var/tmp/daily.updated 2>/dev/null)
 	now=$(date +%s)
 	[ "$1" != "now" ] && [ $((now - ${last:-0})) -ge 0 ] && [ $((now - ${last:-0})) -lt $FRESH_FOR ] && return 0
-	# One update at a time; a lock older than five minutes was left behind.
-	[ -d /tmp/daily.lock ] && [ $((now - $(date -r /tmp/daily.lock +%s))) -gt 300 ] && rmdir /tmp/daily.lock
+	# One update at a time; a lock older than ten minutes was left behind.
+	[ -d /tmp/daily.lock ] && [ $((now - $(date -r /tmp/daily.lock +%s))) -gt 600 ] && rmdir /tmp/daily.lock
 	mkdir /tmp/daily.lock 2>/dev/null || return 0
 	waited=0
 	while ! online && [ $waited -lt $WIFI_WAIT ]; do sleep 2; waited=$((waited + 2)); done
@@ -75,6 +113,7 @@ update() {
 			rm -rf /mnt/us/daily/site.old
 			mkdir -p "$TARGET"
 			mv "$new/stamp.js" /tmp/daily.stamp
+			[ -f "$new/private.txt" ] && fetch_private "$new/private.txt"
 			cp "$new"/* "$TARGET/" && cp /tmp/daily.stamp "$TARGET/stamp.js" # last, so the rest is ready
 			date +%s > /var/tmp/daily.updated
 			log "updated"
