@@ -11,7 +11,7 @@ first last day days week month government president minister country world state
 u.s u.k uk trump european eu un north south east west january february march april june july august september october november december
 monday tuesday wednesday thursday friday saturday sunday christmas bbc pbs""".split())
 # Clips, live pages, round-ups and quizzes, which make poor reading.
-SKIP = re.compile(r"^(watch|listen|live|photos|in pictures|quiz|news wrap)\b|\blive:|\bquiz\b|^\S+( \S+)? and \S+( \S+)? on ", re.I)
+SKIP = re.compile(r"^(watch|listen|live|photos|in pictures|quiz|news wrap)\b|\blive:|\bquiz\b|\bmost[- ]read\b|^\S+( \S+)? and \S+( \S+)? on ", re.I)
 
 
 # Said by someone, or mostly for readers in Britain, where the BBC is: fine, but not the first choice.

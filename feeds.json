@@ -9,6 +9,7 @@
     {"topic": "U.S.", "name": "PBS News", "url": "https://www.pbs.org/newshour/feeds/rss/nation"},
     {"topic": "U.S.", "name": "Stateline", "url": "https://stateline.org/feed/"},
     {"topic": "U.S.", "name": "PBS News", "url": "https://www.pbs.org/newshour/feeds/rss/politics"},
+    {"topic": "Investigation", "name": "ProPublica", "url": "https://www.propublica.org/feeds/propublica/main"},
     {"topic": "Business", "name": "PBS News", "url": "https://www.pbs.org/newshour/feeds/rss/economy"},
     {"topic": "Business", "name": "The Conversation", "url": "https://theconversation.com/us/business/articles.atom"},
     {"topic": "Science & health", "name": "PBS News", "url": "https://www.pbs.org/newshour/feeds/rss/science"},
