@@ -1,5 +1,5 @@
 """Build the Kindle dashboard as plain static pages. Standard library only."""
-import argparse, html, json, math, shutil, sys, tarfile, urllib.parse, urllib.request
+import argparse, html, json, math, re, shutil, sys, tarfile, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime
 from email.utils import format_datetime, parsedate_to_datetime
@@ -222,6 +222,10 @@ def build(config, load, out, now):
     reads = collect(public["reads"], load)
     if (public["news"] or public["reads"]) and not news and not reads:
         raise SystemExit("Every feed failed; leaving the published pages alone.")
+    # The scripts share one page, so two functions with one name would silently break whichever loads first.
+    names = [n for path in (ROOT / "static").glob("*.js") for n in set(re.findall(r"window\.(\w+) = ", path.read_text(encoding="utf-8")))]
+    if len(names) != len(set(names)):
+        raise SystemExit(f"Two scripts define the same name: {sorted(n for n in set(names) if names.count(n) > 1)}")
     out.mkdir(parents=True, exist_ok=True)
     for path in (ROOT / "static").iterdir():
         shutil.copy(path, out)

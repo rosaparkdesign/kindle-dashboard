@@ -36,7 +36,7 @@
       for (c = 0; c < ROWS[r].length; c++) {
         word = ROWS[r].charAt(c);
         html += '<td' + (word === '<' || word === '>' ? ' class="wide"' : '') + '><a href="#" class="' + (best[word] || '') +
-          '" onclick="return press(\'' + word + '\')">' + (word === '<' ? 'Del' : word === '>' ? 'Enter' : word) + '</a></td>';
+          '" onclick="return typeLetter(\'' + word + '\')">' + (word === '<' ? 'Del' : word === '>' ? 'Enter' : word) + '</a></td>';
       }
       html += '</tr></table>';
     }
@@ -71,7 +71,7 @@
     begin(last ? (last.number + 1) % ANSWERS.length : Math.floor(Math.random() * ANSWERS.length), []);
     save();
   }
-  window.press = function (key) {
+  window.typeLetter = function (key) {
     if (done) { return false; }
     if (key === '<') { current = current.slice(0, -1); say(''); }
     else if (key === '>') {
@@ -105,6 +105,6 @@
   window.ready = function (names) { for (var i = 0; i < names.length; i++) { new Image().src = names[i] + '.png'; } };
   window.GAMES = {
     word: { show: show, fit: fit },
-    games: { show: function () {}, fit: function (height) { el('games').style.paddingTop = Math.max(72, Math.floor((height - 738) / 2)) + 'px'; } }
+    games: { show: function () {}, fit: function (height) { el('games').style.paddingTop = Math.max(28, Math.floor((height - 738) / 2)) + 'px'; } }
   };
 }());
