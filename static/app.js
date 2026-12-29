@@ -49,7 +49,7 @@
   function hang(doc) {
     var frame = doc.querySelector('.frame'), picture = frame.firstChild, room;
     frame.style.height = '0';
-    room = Math.max(300, height - doc.offsetHeight);
+    room = Math.max(260, height - doc.offsetHeight);
     frame.style.height = frame.style.lineHeight = room + 'px';
     picture.style.maxHeight = room + 'px';
   }
