@@ -14,9 +14,12 @@ body{margin:0;background:var(--bg);color:var(--ink);display:flex;flex-direction:
 #hold{position:relative;width:calc(758px*var(--s,.6));height:calc(1024px*var(--s,.6));flex:none}
 #screen{position:absolute;left:0;top:0;width:758px;height:1024px;transform:scale(var(--s,.6));transform-origin:0 0;background:#fff;overflow:hidden}
 iframe{display:block;width:758px;height:1024px;border:0;background:#fff}
+#sleeping{position:absolute;inset:0;width:758px;height:1024px;cursor:pointer}
+#sleeping[hidden]{display:none}
 #paper{position:absolute;inset:0;background:#e6e3da;mix-blend-mode:multiply;pointer-events:none}
 #text{display:flex;height:44px}
 #text button{width:56px;height:44px;border:0;background:none;color:inherit;font:600 20px system-ui,sans-serif;cursor:pointer}
+#text #sleep{width:84px;font-size:15px}
 #text #smaller{font-size:15px}
 #text button:disabled{opacity:.3;cursor:default}
 :focus-visible{outline:2px solid var(--ink);outline-offset:-4px;border-radius:8px}
@@ -25,11 +28,13 @@ iframe{display:block;width:758px;height:1024px;border:0;background:#fff}
 <body>
   <div id="hold"><div id="screen">
       <iframe id="app" title="The Daily Page, running at Kindle size" src="ink/index.html" name="28"></iframe>
+      <img id="sleeping" alt="Sleep screen" hidden>
       <div id="paper"></div>
   </div></div>
   <div id="text">
     <button id="smaller" type="button" aria-label="Smaller text" title="Smaller text">A</button>
     <button id="larger" type="button" aria-label="Larger text" title="Larger text">A</button>
+    <button id="sleep" type="button">Sleep</button>
   </div>
 <script>
 {
@@ -45,6 +50,17 @@ iframe{display:block;width:758px;height:1024px;border:0;background:#fff}
   const fit = () => $('hold').style.setProperty('--s', Math.min(1, (innerWidth - 24) / 758, (innerHeight - 84) / 1024));
   $('smaller').addEventListener('click', () => { step--; send(); });
   $('larger').addEventListener('click', () => { step++; send(); });
+  // Each sleep shows the next picture; a tap wakes the screen.
+  const PICTURES = 8;
+  let next = 0;
+  const wake = () => { $('sleeping').hidden = true; $('sleep').textContent = 'Sleep'; };
+  $('sleeping').addEventListener('click', wake);
+  $('sleep').addEventListener('click', () => {
+    if (!$('sleeping').hidden) { wake(); return; }
+    $('sleeping').src = `ink/sleep-${next++ % PICTURES}.png`;
+    $('sleeping').hidden = false;
+    $('sleep').textContent = 'Wake';
+  });
   app.addEventListener('load', send);
   addEventListener('resize', fit);
   fit();

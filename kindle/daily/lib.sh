@@ -53,6 +53,48 @@ start_helper() {
 		if helper_answers "$key"; then log "helper: works, after allowing it"; else log "helper: no answer; $(head -n 2 /var/tmp/daily-helper.log | tr '\n' ';')"; fi
 	) > /dev/null 2>&1 &
 }
+
+# Show our own pictures while the Kindle sleeps, unless daily/KINDLE_SLEEP exists. Nothing of the Kindle's is changed:
+# our folder is laid over its folder of pictures (called bg_ss00.png to bg_ss19.png on this model), and a restart takes it off again.
+SLEEP_FROM=/usr/share/blanket/screensaver
+SLEEP_DIR=/var/local/daily-sleep
+sleep_mounted() { grep -q " $SLEEP_FROM " /proc/mounts; }
+right_size() { # a PNG file's first bytes say its size; these are for 758 by 1024
+	printf '\211PNG\r\n\032\n\000\000\000\015IHDR\000\000\002\366\000\000\004\000' > /tmp/daily.png-start
+	head -c 24 "$1" | cmp -s - /tmp/daily.png-start
+}
+set_sleep() {
+	if [ -e "$HOME_DIR/KINDLE_SLEEP" ] || [ -e "$HOME_DIR/DISABLED" ]; then
+		sleep_mounted && umount "$SLEEP_FROM" && log "sleep pictures: the Kindle's own"
+		return 0
+	fi
+	[ -d "$SLEEP_FROM" ] || { log "sleep pictures: this Kindle keeps them somewhere else"; return 1; }
+	good=""
+	for picture in "$TARGET"/sleep-*.png; do
+		[ -s "$picture" ] && right_size "$picture" && good="$good $picture"
+	done
+	[ -n "$good" ] || return 0
+	mkdir -p "$SLEEP_DIR"
+	number=0
+	changed=""
+	while [ $number -lt 20 ]; do
+		for picture in $good; do # fewer than 20 are used more than once
+			[ $number -lt 20 ] || break
+			place="$SLEEP_DIR/bg_ss$(printf '%02d' $number).png"
+			cmp -s "$picture" "$place" || { cp "$picture" "$place.new" && mv "$place.new" "$place" && changed=1; }
+			number=$((number + 1))
+		done
+	done
+	if ! sleep_mounted; then
+		mount -o bind "$SLEEP_DIR" "$SLEEP_FROM" 2>> "$LOG" || { log "sleep pictures: could not be put in place"; return 1; }
+		changed=1
+	fi
+	[ -n "$changed" ] || return 0
+	# Have the Kindle look at the folder again.
+	lipc-set-prop com.lab126.blanket unload screensaver 2>/dev/null
+	lipc-set-prop com.lab126.blanket load screensaver 2>/dev/null
+	log "sleep pictures: ours"
+}
 online() { [ "$(lipc-get-prop com.lab126.wifid cmState 2>/dev/null)" = "CONNECTED" ]; }
 
 # Put the saved pages where the app reads them, and tell the Kindle about the app.
@@ -193,6 +235,7 @@ update() {
 			[ -f "$new/private.txt" ] && fetch_private "$new/private.txt" "$new/pages.txt"
 			cp "$new"/* "$TARGET/" && cp /tmp/daily.stamp "$TARGET/stamp.js" # last, so the rest is ready
 			date +%s > /var/tmp/daily.updated
+			case "$(lipc-get-prop com.lab126.powerd state 2>/dev/null)" in *creen*aver*) ;; *) set_sleep ;; esac # not while one is showing
 			log "updated"
 		else
 			log "download failed, keeping saved pages"

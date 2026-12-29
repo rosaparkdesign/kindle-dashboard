@@ -10,7 +10,7 @@ A small set of static pages for the Kindle Paperwhite's built-in browser: headli
 - **Change the game's words:** edit `answers.txt`.
 - **Try it locally:** `python3 build.py`, then open `public/index.html`. Add `--samples tests/samples` to build without a network.
 - **Art and design works:** `works.json` lists them, with their pictures in `works/`. Four a day appear among the articles. This site is public, so use only pictures that anyone may republish.
-- **Change the pictures:** edit `art/ink.js`, then run it to redraw them into `static/`.
+- **Change the pictures:** edit `art/ink.js` (small drawings), `art/home.js` (home page) or `art/sleep.js` (sleep screens, exactly 758x1024 in grey), then run it to redraw them into `static/`.
 - **Time zone:** `build.py --timezone`, Los Angeles by default. The home page's greeting goes by the Kindle's own clock, and by this zone only if the Kindle has none set.
 
 Everything is one page, `index.html`, so moving around never reloads. It opens on the home page, and tapping the top edge of the screen always goes back there. News lists seven stories on one screen; Inspo shows one at a time, swipe up for the next and sideways to keep reading.
