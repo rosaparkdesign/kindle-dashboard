@@ -133,12 +133,24 @@ case "$1" in
 		[ -f "$file" ] || { log "that book has no file"; echo '"failed"'; exit; }
 		where=$(printf '%s' "$file" | LC_ALL=C awk 'BEGIN { for (i = 1; i < 256; i++) code[sprintf("%c", i)] = i }
 			{ for (i = 1; i <= length($0); i++) { c = substr($0, i, 1); if (c ~ /[A-Za-z0-9\/._-]/) printf "%s", c; else printf "%%%02X", code[c] } }')
-		: > /var/tmp/daily.reading
-		lipc-set-prop com.lab126.appmgrd start "app://com.lab126.booklet.reader$where" 2>/dev/null
-		sleep 4
-		case "$(active_app)" in
-			*reader*) log "opened a book"; echo '"ok"' ;;
-			*) log "a book did not open, showing $(active_app)"; rm -f /var/tmp/daily.reading; echo '"failed"' ;;
-		esac
+		name=$(sqlite3 "$BOOKS_DB" "SELECT p_uuid FROM Entries WHERE hex(p_uuid)='$id' LIMIT 1;" 2>> "$LOG")
+		me=$$
+		way=0
+		echo $me > /var/tmp/daily.reading
+		# The reader can take a while to start, and which way of writing the address it wants is not known for sure.
+		for address in "$where" "$file" "/?asin=$name"; do
+			said=$(lipc-set-prop com.lab126.appmgrd start "app://com.lab126.booklet.reader$address" 2>&1)
+			way=$((way + 1))
+			tries=0
+			while [ $tries -lt 9 ]; do
+				sleep 1
+				tries=$((tries + 1))
+				[ "$(cat /var/tmp/daily.reading 2>/dev/null)" = "$me" ] || exit # closed already, or another book was asked for
+				case "$(active_app)" in *reader*) log "opened a book, way $way, after $tries seconds"; echo '"ok"'; exit ;; esac
+			done
+			log "a book did not open, way $way, showing $(active_app) ${said:+(an error came back)}"
+		done
+		rm -f /var/tmp/daily.reading
+		echo '"failed"'
 		;;
 esac
