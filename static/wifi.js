@@ -1,7 +1,7 @@
 /* ES5 only. Our own Wi-Fi screens: the networks nearby, and a keyboard for a password.
    window.DEVICE does the work. The password is only ever handed to DEVICE.join, and forgotten when the page closes. */
 (function () {
-  var LEAST = 5, MOST = 63; /* the shortest and longest passwords Wi-Fi allows */
+  var LEAST = 8, MOST = 63; /* the shortest and longest passwords most Wi-Fi allows */
   var LETTERS = ['1234567890', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm'], SIGNS = ['!@#$%^&*()', '-_=+[]{}\\|', ';:\'",.<>/', '?`~'];
   var found = [], chosen, typed = '', upper = false, signs = false, busy = false, asked = 0, device = window.DEVICE;
   function el(id) { return document.getElementById(id); }

@@ -49,10 +49,10 @@ window.DEVICE = (function () {
       }, 800);
     },
     openBook: function (id, done) { setTimeout(function () { done('failed'); }, 1000); }, // there is no reader here
-    // Any password works here, except "wrong".
+    // Any password works here, except "wrongwrong". Like the Kindle, it cannot say why joining failed.
     join: function (name, password, done) {
       setTimeout(function () {
-        if (password === 'wrong') { done('password'); return; }
+        if (password === 'wrongwrong') { done('failed'); return; }
         now.wifi = name; saved[name] = 1; done('ok');
       }, 1500);
     }
