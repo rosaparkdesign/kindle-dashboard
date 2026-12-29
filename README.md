@@ -32,7 +32,7 @@ Copy `kindle/daily` to the top level of the Kindle's drive, unpack the published
 
 The first time it opens, it also sets itself to show after a restart, and on waking unless a book was open. That adds one file to the system partition, `/etc/upstart/daily-page.conf`. To turn this off, connect the Kindle over USB, make an empty file named `DISABLED` in `daily/`, and restart. Opening the app after that also removes the system file.
 
-The app hides the Kindle's toolbar with a small program, `kindle/fullscreen/fullscreen.c`. Ways to the library: "My books" on the page, or put the Kindle to sleep and wake it twice within 20 seconds. To keep the toolbar, make an empty file named `TOOLBAR` in `daily/`.
+The app hides the Kindle's toolbar with a small program, `kindle/fullscreen/fullscreen.c`. The settings page talks to the Kindle through `static/device.js`; `kindle/daily/watch.sh` handles what only a script can do, such as restarting. Going home from the Kindle's own settings or browser leads back to the page. Ways to the library: "My books" on the page, or put the Kindle to sleep and wake it twice within 20 seconds. To keep the toolbar, make an empty file named `TOOLBAR` in `daily/`.
 
 `daily/log.txt` records what happened.
 
