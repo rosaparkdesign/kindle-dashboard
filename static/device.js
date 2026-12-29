@@ -61,7 +61,7 @@
           done(list && out);
         });
       },
-      openBook: function (id, done) { call(['open', id], function (how) { if (how !== 'ok') { done('failed'); } }); }
+      openBook: function (id, done) { call(['open', id], function (how) { done(how === 'ok' ? 'ok' : 'failed'); }); }
     };
   };
   document.write('<script src="key.js"><\/script>');
