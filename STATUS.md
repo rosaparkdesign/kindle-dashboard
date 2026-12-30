@@ -6,7 +6,7 @@ Last updated: 30 December 2026
 
 ## On the shared Kindle
 
-- **Scripts copied over USB:** `lib.sh`, `serve.sh` and `picture` from commit `184ac33`, on 30 December 2026; `helper` and `watch.sh` from `a163f5f`. If `git diff 184ac33 -- kindle/daily` shows anything, the Kindle is behind `main`.
+- **Scripts copied over USB:** `lib.sh` from commit `5dfae2e`, `serve.sh` and `picture` from `184ac33`, all on 30 December 2026; `helper` and `watch.sh` from `a163f5f`. If `git diff 5dfae2e -- kindle/daily` shows anything, the Kindle is behind `main`.
 - **Pages:** the Kindle fetches the latest `main` by itself.
 
 ## Confirmed on the real Kindle
@@ -22,7 +22,7 @@ Last updated: 30 December 2026
 ## Not confirmed there yet
 
 - **Looking up a word** with two quick taps or with the magnifying glass, and the pages about poets.
-- `lib.sh` on `main` keeps photos on the small partition down to 8 MB free instead of 11, because the dictionary takes 2.8 MB. It is not on the Kindle yet; until then more photos are links to the big partition.
+- **Room for photos** now that the dictionary takes 2.8 MB: `lib.sh` fills the small partition down to 8 MB free, then uses the big one. It had 12 MB free before the dictionary arrived.
 - **How photos inside stories look**, and the serif of their text. Two Reasons to be Cheerful photos were unusable; the log now says why.
 - **Text size in the settings**, and that the Kindle still remembers it after a restart (`localStorage.text`).
 - Finding and joining a network on our own Wi-Fi page ("looked for networks", "joined after").
