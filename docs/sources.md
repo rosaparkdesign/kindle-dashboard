@@ -11,12 +11,14 @@
 
 `feeds.json` lists the feeds by topic. `curate.py` and `static/pick.js` pick one story per topic, never the same subject twice, and only stories that can be read to the end.
 
-- Stories come from PBS News, The Guardian, Stateline, ProPublica, KFF Health News, Grist and The Conversation.
-- The BBC and Al Jazeera only signal what is widely covered (`"signal": true`). Their stories are not shown. Al Jazeera's terms ban automated reading of its pages.
+- Stories come from PBS News, The Guardian and ProPublica only, as the owner asked on 29 December 2026. Stateline, KFF Health News, Grist, The Conversation and Al Jazeera were removed then.
+- The BBC only signals what is widely covered (`"signal": true`). Its stories are not shown.
+- **CNN** was wanted as a second signal, but its feeds stopped: top stories in May 2023, the last of them in August 2024. Its site and Google News both refuse robots, so there is no other way in.
+- Ten topics for seven places: Climate, Technology and Health step in when a topic above them has nothing good.
 - **The Guardian** needs a free personal key, limited to 500 requests a day. It is only in `daily/guardian-key.txt` on the Kindle. `{guardian-key}` in `feeds.json` is a placeholder that the Kindle fills in. Never replace it with the key.
 - **ProPublica** forbids automated republishing, so its text is only ever fetched by the Kindle.
 - Photos: `"photos": false` leaves out a source's front page photo, as for The Guardian: its free keys may only get an article's main image, and nobody has read the full terms.
-- Photos inside stories, in News and Inspo, come only from the addresses under `"photos_from"`, at most four a story, with the caption because it names the photographer. That list is what keeps ads and banners out. `"photos_not"` names adverts that come from an allowed address, such as The Conversation's for its own series. Stateline, KFF, ProPublica and The Conversation limit republishing photos, so only the Kindle ever fetches them. Never put them in this repository, the site or a shared simulator.
+- Photos inside stories, in News and Inspo, come only from the addresses under `"photos_from"`, at most four a story, with the caption because it names the photographer. That list is what keeps ads and banners out. `"photos_not"` can name adverts that come from an allowed address. ProPublica limits republishing photos, so only the Kindle ever fetches them. Never put them in this repository, the site or a shared simulator.
 
 ## Articles in Inspo
 
