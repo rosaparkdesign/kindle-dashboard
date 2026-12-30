@@ -13,6 +13,7 @@
     doc.className = 'doc article work';
     for (i = 0; i < names.length; i++) { if (work[names[i]]) { facts.push(work[names[i]]); } }
     doc.setAttribute('data-title', work.title);
+    if (work.page) { doc.setAttribute('data-page', work.page); } /* the museum's own page, with the work in color */
     add(doc, 'p', 'from', work.kind);
     picture.alt = '';
     add(doc, 'div', 'frame').appendChild(picture); /* app.js gives it whatever room the words leave */

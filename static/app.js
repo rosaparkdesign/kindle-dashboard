@@ -2,7 +2,8 @@
    Long docs turn like book pages, which suits e-ink better than scrolling. */
 (function () {
   var STORIES = 7, EDGE = 72; /* a tap this close to the top goes home */
-  var SHEETS = { settings: 'home', networks: 'settings', password: 'networks' }; /* settings pages, and where each leads back to */
+  var INSPO = { saved: 'reads', kept: 'saved' }; /* the Saved page and a piece opened from it, and where each leads back to */
+  var SHEETS = { settings: 'home', networks: 'settings', password: 'networks', phone: 'settings' }; /* settings pages, and where each leads back to */
   var parent, doc, page = 0, pages = {}, places = {}, article, swiped = 0, view, spacer, starts, ends, height;
   function now() { return new Date().getTime(); }
   function el(id) { return document.getElementById(id); }
@@ -60,11 +61,11 @@
     again = doc && doc.id === name;
     if (doc) { pages[doc.id] = page; places[doc.id] = place(); doc.style.display = 'none'; }
     doc = el(name);
-    tab = doc.className.indexOf('article') > 0 ? 'reads' : GAMES[name] ? 'word' : name === 'home' ? name : SHEETS[name] ? 'settings' : name === 'shelf' ? 'books' : 'news';
-    if (tab === 'reads') { article = name; sawPiece(name); }
-    document.body.className = doc.className.indexOf('fromnews') > 0 ? 'story' : tab;
+    tab = INSPO[name] ? 'reads' : doc.className.indexOf('article') > 0 ? 'reads' : GAMES[name] ? 'word' : name === 'home' ? name : SHEETS[name] ? 'settings' : name === 'shelf' ? 'books' : 'news';
+    if (tab === 'reads' && !INSPO[name]) { article = name; sawPiece(name); }
+    document.body.className = INSPO[name] || doc.className.indexOf('fromnews') > 0 ? 'story' : tab;
     /* Pages that open from another one get a way back to it. */
-    parent = document.body.className === 'story' ? 'news' : tab === 'settings' ? SHEETS[name] : tab === 'word' && name !== 'games' ? 'games' : '';
+    parent = INSPO[name] ? INSPO[name] : document.body.className === 'story' ? 'news' : tab === 'settings' ? SHEETS[name] : tab === 'word' && name !== 'games' ? 'games' : '';
     el('top').className = parent ? 'on' : '';
     el('tab-news').className = tab === 'news' ? 'on' : '';
     el('tab-reads').className = tab === 'reads' ? 'on' : '';
@@ -77,10 +78,13 @@
     if (name === 'networks') { showNetworks(); }
     if (name === 'password') { showPassword(); }
     if (name === 'shelf') { showShelf(); }
+    if (name === 'saved') { showSaved(); }
+    if (name === 'phone') { showPhone(); }
+    showHeart(doc);
     doc.style.display = 'block';
     lay();
     /* Lists and articles reopen where you left them; tapping the tab you are on starts over. */
-    page = again || document.body.className === 'story' ? 0 : Math.min(pages[name] || 0, starts.length - 1);
+    page = again || (document.body.className === 'story' && name !== 'saved') ? 0 : Math.min(pages[name] || 0, starts.length - 1);
     if (page && places[name].line !== window.LINE) { find(places[name]); } /* the text size has changed since */
     show();
     showPhotos(doc);
@@ -165,9 +169,9 @@
   }
   function listen() {
     var x, y;
-    /* First of all: the top edge leads home from anywhere. Only the back arrow, the three dots and News's refresh button keep their own taps. */
+    /* First of all: the top edge leads home from anywhere. Only the back arrow, the three dots, the heart and what is beside it, and News's refresh button keep their own taps. */
     document.addEventListener('click', function (e) {
-      if (e.clientY >= EDGE || now() - swiped < 600 || el('top').contains(e.target) || el('gear').contains(e.target) || el('renew').contains(e.target)) { return; }
+      if (e.clientY >= EDGE || now() - swiped < 600 || el('top').contains(e.target) || el('gear').contains(e.target) || el('own').contains(e.target) || el('renew').contains(e.target)) { return; }
       e.preventDefault();
       e.stopPropagation();
       if (doc.id !== 'home') { go('home'); }

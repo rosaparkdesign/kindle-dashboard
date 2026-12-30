@@ -14,6 +14,8 @@ for name, site in (pair.split("=") for pair in sys.argv[2:]):
     css = folder / "style.css"
     css.write_text(faces + css.read_text() + ".item u,.photo img{-webkit-filter:grayscale(1);filter:grayscale(1)}\n")  # as on e-ink
 
+    (folder / "saved.js").write_text("gotSaved([], false);")
+
     # mine.js may be older than the page here: keep the news it doesn't know, and show the photos that are there.
     private, page = folder / "private.js", folder / "index.html"
     assert "&& fetched)" in private.read_text() and "<script>placePrivate()" in page.read_text()
@@ -35,14 +37,29 @@ window.kindle = { messaging: { sendMessage: function () {
 } } };
 // A pretend Kindle for the settings page. Nothing here touches a real device.
 window.DEVICE = (function () {
-  var now = { airplane: false, wifi: 'Home Wi-Fi', light: 12, battery: 83 }, saved = { 'Home Wi-Fi': 1 };
+  var now = { airplane: false, wifi: 'Home Wi-Fi', light: 12, battery: 83, sleep: 'drawings' }, pieces = {}, saved = { 'Home Wi-Fi': 1 };
   var near = [['Home Wi-Fi', true, 4], ['Corner Cafe', false, 3], ['Neighbors 5G', true, 2], ['Garden Studio', true, 1]];
+  function asleep() {
+    var art = Object.keys(pieces).map(function (id) { return pieces[id].one.picture; }).filter(Boolean);
+    parent.postMessage({ art: now.sleep === 'art' ? art : [] }, '*');
+  }
   return {
-    can: ['airplane', 'wifi', 'networks', 'light', 'battery', 'refresh', 'restart', 'books'],
-    read: function (done) { done({ airplane: now.airplane, wifi: now.airplane ? '' : now.wifi, light: now.light, battery: now.battery }); },
+    can: ['airplane', 'wifi', 'networks', 'light', 'battery', 'refresh', 'restart', 'books', 'sleep', 'phone'],
+    read: function (done) { done({ airplane: now.airplane, wifi: now.airplane ? '' : now.wifi, light: now.light, battery: now.battery, sleep: now.sleep }); },
     airplane: function (on) { now.airplane = on; },
     light: function (level) { now.light = level; },
     refresh: function (done) { setTimeout(function () { if (done) { done('same'); } }, 2500); }, // nothing newer here
+    // Saved pieces last until the page is loaded again. The simulator's sleep button wants to know which pictures to show.
+    keep: function (piece, done) {
+      piece.files.forEach(function (f) { f = f.split('|'); piece.text = piece.text.split('saved-' + f[0]).join(f[1]); if (piece.one.picture === 'saved-' + f[0]) { piece.one.picture = f[1]; } });
+      pieces[piece.id] = piece; asleep(); done('ok');
+    },
+    unkeep: function (id, done) { delete pieces[id]; asleep(); done('ok'); },
+    piece: function (id) { setTimeout(function () { gotPiece(id, JSON.parse(pieces[id].text)); }, 200); },
+    sleep: function (choice) { now.sleep = choice; asleep(); },
+    phone: function (done) { setTimeout(function () { done('kindle-this-is-an-example'); }, 400); },
+    send: function (title, line, address, done) { setTimeout(function () { done('ok'); }, 1200); }, // nothing is sent from here
+    note: function () {},
     restart: function () { location.reload(); },
     networks: function (done) {
       setTimeout(function () {

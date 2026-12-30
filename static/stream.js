@@ -101,7 +101,7 @@
   function work(must) {
     var kind = KINDS[plan.work % 2], other = KINDS[(plan.work + 1) % 2], one = ready[kind].shift() || ready[other].shift(), some, number, picture, facts;
     if (one) {
-      facts = { kind: one.kind, title: one.work.title, maker: one.work.maker, year: one.work.year, place: one.work.place, why: one.work.why,
+      facts = { kind: one.kind, title: one.work.title, maker: one.work.maker, year: one.work.year, place: one.work.place, why: one.work.why, page: museum(one.work),
         credit: one.work.from + (/Chicago/.test(one.work.from) ? ' \u00b7 words CC BY 4.0' + (one.work.cut ? ', shortened' : '') : ', CC0') };
       return { doc: workPage(facts, one.picture), work: file(one.work) + '|' + one.work.image, saw: function () { sawWork(one.kind, one.number); now.last = ['w', one.kind, one.number]; } };
     }
@@ -109,6 +109,10 @@
     some = spares(kind);
     number = plan.spare[kind]++ % some.length;
     return { doc: spare(kind, number), saw: function () { now.spare[kind] = number + 1; now.last = ['s', kind, number]; } };
+  }
+  function museum(work) {
+    var number = /clevelandart\.org\/([^\/]+)\//.exec(work.image);
+    return work.id.charAt(0) === 'a' ? 'https://www.artic.edu/artworks/' + work.id.slice(1) : number ? 'https://clevelandart.org/art/' + number[1] : '';
   }
   function spares(kind) { var out = [], i; for (i = 0; i < WORKS.length; i++) { if (WORKS[i].kind === kind) { out.push(WORKS[i]); } } return out; }
   function spare(kind, number) {

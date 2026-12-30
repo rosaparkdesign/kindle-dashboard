@@ -12,6 +12,8 @@ const egg = (face, arms) => `<path d="M80 50 Q43 52 37 105 Q33 158 80 159 Q128 1
 const dot = (x, y, r = 3.6) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#000" stroke="none"/>`;
 const nose = `<path d="M80 90 Q73 106 83 106"/>`;
 
+const heart = (fill) => `<path d="M22 36.5 Q4 24 3.5 13.5 Q4 3.5 13 3.2 Q20 3.6 22.3 10.5 Q25 3.2 32 3.4 Q40.6 4.4 40.4 14 Q39 25 22 36.5Z" stroke-width="3.2"${fill}/>`;
+
 const pics = {
   // Pigeon hurrying in with the paper.
   news: [200, 150, `<path d="M64 62 Q62 30 92 28 Q120 30 118 60 Q140 62 158 84 L192 78 L176 104 Q150 126 112 122 Q66 118 64 62Z"/>
@@ -95,6 +97,8 @@ const pics = {
   // Buttons, drawn without the wobble.
   renew: [38, 38, '<path d="M31.5 12 A14.5 14.5 0 1 0 33.5 20" stroke-width="3.2"/><path d="M32.5 3.5 L32.5 13 L23 13" stroke-width="3.2"/>', true],
   back: [24, 40, '<path d="M20 4 L4 20 L20 36" stroke-width="3.6"/>', true],
+  heart: [44, 40, heart(''), true],
+  'heart-full': [44, 40, heart(' fill="#000"'), true],
   dots: [10, 38, dot(5, 5, 3.6) + dot(5, 19, 3.6) + dot(5, 33, 3.6), true],
 };
 

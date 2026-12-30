@@ -8,6 +8,7 @@
     if (place.innerHTML !== text) { place.innerHTML = ''; place.appendChild(document.createTextNode(text)); }
   }
   function can(name) {
+    if ((name === 'sleep' || name === 'phone') && !window.SAVED) { return false; } /* the scripts for these are not on this Kindle yet */
     if (name === 'text') { return true; } /* needs nothing from the Kindle */
     for (var i = 0; device && i < device.can.length; i++) { if (device.can[i] === name) { return true; } }
     return false;
@@ -21,6 +22,7 @@
     say('airplane', state.airplane === undefined ? '' : state.airplane ? 'On' : 'Off');
     say('wifi', state.wifi === undefined ? '' : state.wifi || (state.airplane ? 'Off' : new Date().getTime() < joining ? 'Connecting' : 'Not connected'));
     say('light', state.light === undefined ? '' : String(state.light));
+    say('sleep', state.sleep === undefined ? '' : state.sleep === 'art' && savedArt() ? 'Saved art' : 'Drawings');
     say('battery', state.battery === undefined ? '' : state.battery + '%');
   }
   /* An answer can take seconds. If something was tapped meanwhile, it describes the past, so drop it. */
@@ -61,6 +63,14 @@
       device.airplane(state.airplane);
       setTimeout(read, 4000);
       if (!state.airplane) { setTimeout(read, 12000); setTimeout(read, 20000); }
+    } else if (name === 'sleep') {
+      if (state.sleep === undefined) { return false; }
+      if (!savedArt()) { say('sleep', 'Save some art first'); return false; }
+      changes++;
+      state.sleep = state.sleep === 'art' ? 'drawings' : 'art';
+      draw();
+      device.sleep(state.sleep);
+    } else if (name === 'phone') { return go('phone');
     } else if (name === 'refresh') {
       if (state.airplane) { say('refresh', 'Needs Wi-Fi'); return false; }
       say('refresh', 'Started');

@@ -48,13 +48,14 @@
       call(lines, function (how) { if (how === 'ok') { setTimeout(look, 3000); } else { done('failed'); } });
     }
     window.DEVICE = {
-      can: ['airplane', 'wifi', 'networks', 'light', 'battery', 'refresh', 'restart', 'books', 'pick', 'works'],
+      can: ['airplane', 'wifi', 'networks', 'light', 'battery', 'refresh', 'restart', 'books', 'pick', 'works', 'sleep', 'phone'],
       read: function (done) {
         call(['state'], function (now) {
           var out = {};
           if (!now) { return; }
           if (now.wireless === 0 || now.wireless === 1) { out.airplane = now.wireless === 0; }
           if (typeof now.wifi === 'string') { out.wifi = now.wifi; }
+          if (now.sleep) { out.sleep = now.sleep; }
           if (typeof now.light === 'number') { out.light = Math.min(24, now.light); }
           if (typeof now.battery === 'number') { out.battery = now.battery; }
           done(out);
@@ -72,6 +73,24 @@
       },
       /* Fetch pictures into the page's folder, in this order, at most 40: "work-name.jpg|https://...". Those not listed are deleted. */
       works: function (list, done) { call(['works'].concat(list.slice(0, 40)), function (how) { if (done) { done(how === 'ok' ? 'ok' : 'failed'); } }); },
+      /* Save a piece: { id, head, text, files }. The text goes in parts, because the Kindle's program takes 60 KB at a time. */
+      keep: function (piece, done) {
+        var PART = 40000, at = 0;
+        function next(how) {
+          var part = piece.text.slice(at * PART, (at + 1) * PART);
+          if (how !== 'ok') { done('failed'); return; }
+          if (part) { call(['keeptext', piece.id, at++, part], next); return; }
+          call(['keep', piece.id, piece.head].concat(piece.files), function (how) { done(how === 'ok' ? 'ok' : 'failed'); });
+        }
+        next('ok');
+      },
+      unkeep: function (id, done) { call(['unkeep', id], function (how) { done(how === 'ok' ? 'ok' : 'failed'); }); },
+      sleep: function (choice) { call(['sleep', choice]); },
+      /* The name of the channel that brings links to the phone. */
+      phone: function (done) { call(['phone'], done); },
+      send: function (title, line, address, done) {
+        call(['send', ascii(title), ascii(line), ascii(address)], function (how) { done(how || 'failed'); });
+      },
       note: function (text) { call(['note', String(text).replace(/[\r\n]+/g, ' ')]); },
       restart: function () { call(['restart']); },
       networks: function (done) { call(['networks'], done); },

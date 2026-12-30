@@ -170,7 +170,7 @@ GAMES = (("word", "Five letters"), ("pairs", "Memory pairs"), ("mines", "Mineswe
 
 
 # On the Kindle, static/device.js says which of these work; settings.js hides the rest.
-SETTINGS = (("airplane", "Airplane Mode"), ("wifi", "Wi-Fi"), ("light", "Brightness"), ("text", "Text size"), ("battery", "Battery"),
+SETTINGS = (("airplane", "Airplane Mode"), ("wifi", "Wi-Fi"), ("light", "Brightness"), ("text", "Text size"), ("sleep", "Sleep screen"), ("phone", "Your phone"), ("battery", "Battery"),
             ("refresh", "Get the latest stories"), ("restart", "Restart"))
 
 
@@ -276,7 +276,9 @@ def build(config, load, out, now):
             + '<div class="doc" id="settings"><div class="head"><img src="settings.png" alt=""><h1>Settings</h1></div>' + "".join(setting(*s) for s in SETTINGS) + "</div>"
             + '<div class="doc" id="networks"><div class="head"><img src="wifi.png" alt=""><h1>Wi-Fi</h1></div></div>'
             + '<div class="doc" id="password"><div class="head"><h1 id="joining"></h1></div><p id="typed"></p><div id="board"></div></div>'
-            + '<div class="doc" id="shelf"><div class="head"><img src="spot-1.png" alt=""><h1>Books</h1></div></div>')
+            + '<div class="doc" id="shelf"><div class="head"><img src="spot-1.png" alt=""><h1>Books</h1></div></div>'
+            + '<div class="doc" id="saved"></div>'
+            + '<div class="doc" id="phone"><div class="head"><h1>Your phone</h1></div></div>')
     stamp = f"{now:%Y%m%d%H%M%S}"
     nav = "".join(f'<td class="{name}"><a id="tab-{name}" onclick="{action}">{label}</a></td>' for name, label, action in TABS)
     write("index.html",
@@ -285,12 +287,14 @@ def build(config, load, out, now):
           f'<title>{e(config["title"])}</title><link rel="stylesheet" href="style.css"><script src="head.js"></script></head><body>'
           '<div id="top"><a onclick="return back()"><img src="back.png" alt="Back"></a></div>'
           '<a id="gear" onclick="return go(\'settings\')"><img src="dots.png" alt="Settings"></a>'
+          '<div id="origin"></div><div id="own"><a id="send" onclick="return sendPiece()"></a><a id="all" onclick="return go(\'saved\')">All saved</a>'
+          '<a id="heart" onclick="return heart()"><img src="heart.png" alt="Save"><img src="heart-full.png" alt="Saved"></a></div>'
           f'<div id="view">{docs}</div><div id="mask"></div>'
           f'<div id="bar"><table><tr>{nav}</tr></table></div>'
           '<script src="facts.js"></script><script src="poems.js"></script><script src="stock.js"></script><script src="works.js"></script><script src="news.js"></script><script src="pick.js"></script><script src="private.js"></script><script>placePrivate()</script>'
           '<script src="words.js"></script><script src="game.js"></script><script src="pairs.js"></script><script src="mines.js"></script><script src="home.js"></script><script src="photos.js"></script>'
           + ('<script src="device.js"></script>' if (ROOT / "static/device.js").exists() else "") +
-          '<script src="settings.js"></script><script src="wifi.js"></script><script src="books.js"></script><script src="front.js"></script><script src="stream.js"></script><script src="app.js"></script>'
+          '<script src="keep.js"></script><script src="saved.js"></script><script src="settings.js"></script><script src="wifi.js"></script><script src="books.js"></script><script src="front.js"></script><script src="stream.js"></script><script src="app.js"></script>'
           f'<script>watchStamp("{stamp}")</script></body></html>')
     # The Kindle checks for this file before it accepts an update.
     write("word.html", '<!DOCTYPE html><title>Moved</title><script>location.replace("index.html")</script>')
@@ -316,7 +320,7 @@ def build(config, load, out, now):
 
     # The greeting uses this offset, since the Kindle's own time zone may be wrong.
     facts = [[f["picture"], f["fact"]] for f in json.loads((ROOT / "facts.json").read_text(encoding="utf-8"))]
-    write("facts.js", f"var FACTS={json.dumps(facts)};var WORKS={json.dumps([{x: w[x] for x in w if x not in ('source', 'more')} for w in works])};var ZONE={int(now.utcoffset().total_seconds() // 60)};")
+    write("facts.js", f"var FACTS={json.dumps(facts)};var WORKS={json.dumps([{**{x: w[x] for x in w if x not in ('source', 'more')}, 'page': w['source']} for w in works])};var ZONE={int(now.utcoffset().total_seconds() // 60)};")
 
     # Inspo's stream. The museum works come in parts, loaded when their turn comes; the pictures are fetched by the Kindle.
     write("poems.js", f"var POEMS={json.dumps([{x: p[x] for x in ('title', 'poet', 'dates', 'text')} for p in poems])};")

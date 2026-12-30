@@ -35,6 +35,7 @@ HELPER=/var/local/daily-helper
 HELPER_PORT=8377
 helper_answers() { curl -s -m 10 --noproxy 127.0.0.1 --data-binary "$(printf '%s\nstate' "$1")" "http://127.0.0.1:$HELPER_PORT/" | grep -q wireless; }
 start_helper() {
+	place_saved
 	pkill -f "$HELPER" 2>/dev/null
 	sleep 1
 	cp "$HOME_DIR/serve.sh" /var/tmp/daily-serve.sh && cp "$HOME_DIR/helper" "$HELPER" && chmod 755 "$HELPER" || { log "helper: missing"; return 1; }
@@ -70,20 +71,34 @@ set_sleep() {
 	fi
 	[ -d "$SLEEP_FROM" ] || { log "sleep pictures: this Kindle keeps them somewhere else"; return 1; }
 	good=""
-	for picture in "$TARGET"/sleep-*.png; do
+	kind="ours"
+	if [ "$(sleep_choice)" = "art" ]; then
+		for id in $(sleep_works); do
+			picture="$SAVED/$id.png"
+			[ -s "$picture" ] || make_sleep_picture "$id"
+			[ -s "$picture" ] && right_size "$picture" && good="$good $picture"
+		done
+		[ -n "$good" ] && kind="saved art"
+	fi
+	[ -n "$good" ] || for picture in "$TARGET"/sleep-*.png; do
 		[ -s "$picture" ] && right_size "$picture" && good="$good $picture"
 	done
 	[ -n "$good" ] || return 0
 	mkdir -p "$SLEEP_DIR"
-	number=0
+	many=0
 	changed=""
-	while [ $number -lt 20 ]; do
-		for picture in $good; do # fewer than 20 are used more than once
-			[ $number -lt 20 ] || break
-			place="$SLEEP_DIR/bg_ss$(printf '%02d' $number).png"
-			cmp -s "$picture" "$place" || { cp "$picture" "$place.new" && mv "$place.new" "$place" && changed=1; }
-			number=$((number + 1))
-		done
+	for picture in $good; do
+		place="$SLEEP_DIR/bg_ss$(printf '%02d' $many).png"
+		cmp -s "$picture" "$place" || { cp "$picture" "$place.new" && mv "$place.new" "$place" && changed=1; }
+		many=$((many + 1))
+		[ $many -lt 20 ] || break
+	done
+	number=$many
+	while [ $number -lt 20 ]; do # fewer than 20 are used more than once; a second name for the same file takes no room
+		first="$SLEEP_DIR/bg_ss$(printf '%02d' $((number % many))).png"
+		place="$SLEEP_DIR/bg_ss$(printf '%02d' $number).png"
+		cmp -s "$first" "$place" || { { ln -f "$first" "$place.new" 2>/dev/null || cp "$first" "$place.new"; } && mv "$place.new" "$place" && changed=1; }
+		number=$((number + 1))
 	done
 	if ! sleep_mounted; then
 		mount -o bind "$SLEEP_DIR" "$SLEEP_FROM" 2>> "$LOG" || { log "sleep pictures: could not be put in place"; return 1; }
@@ -93,7 +108,72 @@ set_sleep() {
 	# Have the Kindle look at the folder again.
 	lipc-set-prop com.lab126.blanket unload screensaver 2>/dev/null
 	lipc-set-prop com.lab126.blanket load screensaver 2>/dev/null
-	log "sleep pictures: ours"
+	log "sleep pictures: $kind, $many"
+}
+# The choice in the settings: drawings, or art, for the works that were saved.
+sleep_choice() { [ "$(cat "$HOME_DIR/sleep.txt" 2>/dev/null)" = "art" ] && echo art || echo drawings; }
+# Up to eight saved works: the newest, and others that move on every day.
+sleep_works() {
+	[ -s "$SAVED/list.txt" ] || return 0
+	sed -n 's/^{"id":"\([a-z0-9]*\)","kind":"work".*/\1/p' "$SAVED/list.txt" | awk -v day=$(($(date +%s) / 86400)) '
+		{ id[NR] = $1 }
+		END { if (NR) print id[NR]; for (i = 0; i < NR - 1 && i < 7; i++) print id[(NR > 8 ? (day + i) % (NR - 1) : i) + 1] }'
+}
+# kindle/picture (docs/kindle.md) makes the sleep picture. It runs from a copy, like the helper.
+PICTURE=/var/local/daily-picture
+make_sleep_picture() {
+	cmp -s "$HOME_DIR/picture" "$PICTURE" || { cp "$HOME_DIR/picture" "$PICTURE.new" && mv "$PICTURE.new" "$PICTURE"; } 2>/dev/null || { log "picture program: missing"; return 1; }
+	chmod 755 "$PICTURE"
+	if "$PICTURE" "$SAVED/$1-w.jpg" "/mnt/us/daily/saved/$1.part" 2>> "$LOG"; then
+		mv "$SAVED/$1.part" "$SAVED/$1.png"
+	else
+		log "could not make a sleep picture of $1"
+		rm -f "/mnt/us/daily/saved/$1.part"
+	fi
+}
+# Set them again after a change, one at a time, and never while one is showing.
+change_sleep() {
+	waited=0
+	[ -d /tmp/daily.sleep-lock ] && [ $(($(date +%s) - $(date -r /tmp/daily.sleep-lock +%s))) -gt 600 ] && rmdir /tmp/daily.sleep-lock
+	while ! mkdir /tmp/daily.sleep-lock 2>/dev/null; do
+		sleep 1
+		waited=$((waited + 1))
+		[ $waited -lt 120 ] || return 1
+	done
+	case "$(lipc-get-prop com.lab126.powerd state 2>/dev/null)" in *creen*aver*) ;; *) set_sleep ;; esac
+	rmdir /tmp/daily.sleep-lock
+}
+
+# Pieces of Inspo saved with the heart. They live on the big partition: list.txt has a line of JSON for each, oldest first,
+# ID.js holds the piece itself, ID-w.jpg the picture of a work, and ID-0.jpg and so on the photos in an article.
+# The page finds them in its own folder under names that start with "saved". Never publish them.
+SAVED="$HOME_DIR/saved"
+place_saved() {
+	[ -d "$HOME_DIR" ] || return 0
+	mkdir -p "$SAVED" "$TARGET"
+	for old in "$TARGET"/saved-*; do
+		name="${old##*/saved-}"
+		[ -s "$SAVED/$name" ] || rm -f "/var/local/mesquite/daily/saved-$name"
+	done
+	for one in "$SAVED"/*.js "$SAVED"/*.jpg; do
+		[ -s "$one" ] || continue
+		place="$TARGET/saved-${one##*/}"
+		[ -s "$place" ] && continue
+		case "$one" in *.jpg) [ "$(df -k /var/local | tail -n 1 | awk '{ print $(NF - 2) }')" -gt 11000 ] || { ln -sf "$one" "$place"; continue; } ;; esac
+		cp "$one" "$place.new" && mv "$place.new" "$place"
+	done
+	{
+		printf 'if(window.gotSaved){gotSaved(['
+		[ -s "$SAVED/list.txt" ] && grep '^{.*}$' "$SAVED/list.txt" | awk '{ printf "%s%s", (NR > 1 ? "," : ""), $0 }'
+		printf '],%s)}\n' "$([ -s "$PHONE" ] && echo true || echo false)"
+	} > "$TARGET/saved.new" && mv "$TARGET/saved.new" "$TARGET/saved.js"
+}
+# The channel at ntfy.sh that brings links to the owner's phone. Whoever knows its name can read along, so it is made here,
+# hard to guess, and stays on this Kindle: never in the log, the repository or a command's arguments.
+PHONE="$HOME_DIR/phone.txt"
+phone_channel() {
+	[ -s "$PHONE" ] || head -c 400 /dev/urandom | tr -dc 'a-hjkmnp-z2-9' | cut -c1-16 | sed 's/\(....\)\(....\)\(....\)\(....\)/kindle-\1-\2-\3-\4/' > "$PHONE"
+	head -n 1 "$PHONE" | tr -cd 'a-z0-9-'
 }
 online() { [ "$(lipc-get-prop com.lab126.wifid cmState 2>/dev/null)" = "CONNECTED" ]; }
 
@@ -458,6 +538,7 @@ update() {
 		if [ "$code" = "304" ]; then
 			fetch_private "$TARGET/private.txt" "$TARGET/pages.txt" "$TARGET/photos.txt" "$TARGET/hosts.txt"
 			date +%s > /var/tmp/daily.updated
+			[ "$(sleep_choice)" = "art" ] && change_sleep # they take turns by the day
 			log "updated, the site itself is unchanged"
 			[ "$(edition)" = "$before_update" ] && result=same || result=new
 		elif [ "$code" != "failed" ] &&
@@ -474,7 +555,7 @@ update() {
 			[ -f "$new/private.txt" ] && fetch_private "$new/private.txt" "$new/pages.txt" "$new/photos.txt" "$new/hosts.txt"
 			cp "$new"/* "$TARGET/" && cp /tmp/daily.stamp "$TARGET/stamp.js" # last, so the rest is ready
 			date +%s > /var/tmp/daily.updated
-			case "$(lipc-get-prop com.lab126.powerd state 2>/dev/null)" in *creen*aver*) ;; *) set_sleep ;; esac # not while one is showing
+			change_sleep
 			sed -n 's/^[Ee][Tt][Aa][Gg]: *//p' /tmp/daily.head | tail -n 1 | tr -d '\r\n' > /var/tmp/daily.etag
 			log "updated"
 			[ "$(edition)" = "$before_update" ] && result=same || result=new

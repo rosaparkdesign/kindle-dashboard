@@ -32,8 +32,8 @@ case "$1" in
 	state)
 		name=""
 		online && { name=$(joined); [ -n "$name" ] || name="Connected"; }
-		printf '{"wireless":%s,"light":%s,"battery":%s,"wifi":"%s"}\n' "$(number com.lab126.cmd wirelessEnable)" \
-			"$(number com.lab126.powerd flIntensity)" "$(number com.lab126.powerd battLevel)" "$name"
+		printf '{"wireless":%s,"light":%s,"battery":%s,"sleep":"%s","wifi":"%s"}\n' "$(number com.lab126.cmd wirelessEnable)" \
+			"$(number com.lab126.powerd flIntensity)" "$(number com.lab126.powerd battLevel)" "$(sleep_choice)" "$name"
 		;;
 	airplane)
 		read -r on
@@ -104,6 +104,74 @@ case "$1" in
 			rm -f "$WORKS.$$"
 			echo '"failed"'
 		fi
+		;;
+	keeptext) # the text of a piece to save, in parts: its id, the number of the part, the part
+		read -r id
+		read -r part
+		case "$id" in "" | *[!a-z0-9]*) exit ;; esac
+		case "$part" in "" | *[!0-9]*) exit ;; esac
+		mkdir -p "$SAVED"
+		[ "$part" = 0 ] && : > "$SAVED/$id.new"
+		tr -d '\n' >> "$SAVED/$id.new" && echo '"ok"'
+		;;
+	keep) # save it: its id, its line for list.txt, then its pictures, one "name in saved|name in the page's folder" a line
+		read -r id
+		IFS= read -r head
+		case "$id" in "" | *[!a-z0-9]*) exit ;; esac
+		case "$head" in '{"id":"'"$id"'","kind":"'*'}') ;; *) exit ;; esac
+		[ -s "$SAVED/$id.new" ] || { log "nothing to save for $id"; exit; }
+		while IFS='|' read -r name file; do
+			case "$name" in "$id"-*.jpg) ;; *) continue ;; esac
+			case "$name$file" in *[!A-Za-z0-9.-]*) continue ;; esac
+			case "$file" in *.jpg | *.png) ;; *) continue ;; esac
+			if [ -s "$TARGET/$file" ] && cp "$TARGET/$file" "$SAVED/$id.part"; then
+				mv "$SAVED/$id.part" "$SAVED/$name"
+			else
+				case "$name" in *-w.jpg) log "could not save the picture of $id"; exit ;; esac
+			fi
+		done
+		{ printf 'gotPiece("%s",' "$id"; cat "$SAVED/$id.new"; echo ');'; } > "$SAVED/$id.js"
+		{ grep -v "^{\"id\":\"$id\"" "$SAVED/list.txt" 2>/dev/null; printf '%s\n' "$head"; } > "$SAVED/list.new" && mv "$SAVED/list.new" "$SAVED/list.txt"
+		rm -f "/mnt/us/daily/saved/$id.new" "/mnt/us/daily/saved/$id.png" "/var/local/mesquite/daily/saved-$id.js" # made anew, in case it was saved before
+		place_saved
+		log "saved $id, $(grep -c . "$SAVED/list.txt") in all"
+		([ "$(sleep_choice)" = "art" ] && change_sleep) < /dev/null > /dev/null 2>&1 &
+		echo '"ok"'
+		;;
+	unkeep)
+		read -r id
+		case "$id" in "" | *[!a-z0-9]*) exit ;; esac
+		grep -v "^{\"id\":\"$id\"" "$SAVED/list.txt" > "$SAVED/list.new" 2>/dev/null
+		mv "$SAVED/list.new" "$SAVED/list.txt"
+		rm -f "/mnt/us/daily/saved/$id.js" "/mnt/us/daily/saved/$id.png" "/mnt/us/daily/saved/$id-"*.jpg
+		place_saved
+		log "no longer saved: $id"
+		([ "$(sleep_choice)" = "art" ] && change_sleep) < /dev/null > /dev/null 2>&1 &
+		echo '"ok"'
+		;;
+	sleep) # which pictures show while the Kindle sleeps
+		read -r choice
+		case "$choice" in art | drawings) ;; *) exit ;; esac
+		echo "$choice" > "$HOME_DIR/sleep.txt"
+		log "sleep pictures wanted: $choice"
+		(change_sleep) < /dev/null > /dev/null 2>&1 &
+		echo '"ok"'
+		;;
+	phone) # the name of the channel that the owner's phone listens to
+		printf '"%s"\n' "$(phone_channel)"
+		place_saved
+		;;
+	send) # to that phone: a title, a line of text and an address to open, all three written as JSON strings
+		IFS= read -r title
+		IFS= read -r line
+		IFS= read -r address
+		for one in "$title" "$line" "$address"; do case "$one" in '"'*'"') ;; *) exit ;; esac; done
+		online || { echo '"offline"'; exit; }
+		printf '{"topic":"%s","title":%s,"message":%s,"click":%s}' "$(phone_channel)" "$title" "$line" "$address" > /tmp/daily.send.$$
+		code=$(curl -s -m 40 -H "Content-Type: application/json" --data-binary @/tmp/daily.send.$$ -o /dev/null -w '%{http_code}' https://ntfy.sh/ 2>/dev/null)
+		log "sent to the phone: $? $code"
+		rm -f /tmp/daily.send.$$
+		[ "$code" = 200 ] && echo '"ok"' || echo '"failed"'
 		;;
 	note) # a line for the log, such as how long the page took
 		read -r line
