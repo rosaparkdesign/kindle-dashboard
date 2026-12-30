@@ -26,7 +26,7 @@
   /* A long poem is set a little smaller, so that it stays on one screen. app.js needs to know its line height.
      A stanza is a paragraph, a line of verse is a span: when it has to wrap, the rest is indented (style.css). */
   function verse(doc, poem) {
-    var stanzas = poem.text.split('\n\n'), small = poem.text.length > 700 || poem.text.split('\n').length > 18, lines, i, j, stanza, line, depth;
+    var stanzas = poem.text.split('\n\n'), small = poem.text.length > 600 || poem.text.split('\n').length > 18, lines, i, j, stanza, line, depth;
     doc.innerHTML = '';
     doc.setAttribute('data-title', poem.title);
     doc.className = doc.className.replace(' long', '') + (small ? ' long' : '');

@@ -125,17 +125,21 @@
     day = DAYS[day.getUTCDay()] + ', ' + MONTHS[day.getUTCMonth()] + ' ' + day.getUTCDate();
     if (el('today').innerHTML !== day) { el('today').innerHTML = day; }
   };
-  /* Text can only be measured once the page's font is there. Load it at once, and lay the page out again when it arrives. */
-  (function () {
+  /* Text can only be measured once its font is there. Load both fonts at once, and lay the page out again when one arrives. */
+  function fontReady(name) {
     var probe = document.createElement('span'), first, tries = 0, timer;
-    probe.id = 'probe';
+    probe.className = 'probe';
     probe.appendChild(document.createTextNode('Headlines measure'));
     document.body.appendChild(probe);
+    probe.style.fontFamily = 'monospace';
     first = probe.offsetWidth;
+    probe.style.fontFamily = name + ',monospace';
     timer = setInterval(function () {
       if (probe.offsetWidth === first && (tries += 1) < 50) { return; }
       clearInterval(timer);
-      if (document.body.className === 'news') { relay(); }
+      if (tries && /news|story|reads/.test(document.body.className)) { settle(function () { return true; }); }
     }, 100);
-  }());
+  }
+  fontReady('Familjen');
+  fontReady('Newsreader');
 }());

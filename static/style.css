@@ -1,6 +1,7 @@
 /* Old WebKit: no flexbox, grid, variables or animation. Sizes are in em; head.js sets the base. */
 @font-face{font-family:Familjen;font-weight:normal;src:url(familjen-grotesk-500.ttf)}
 @font-face{font-family:Familjen;font-weight:bold;src:url(familjen-grotesk-700.ttf)}
+@font-face{font-family:Newsreader;src:url(newsreader-500.ttf)}
 html,body{margin:0;padding:0;background:#fff;color:#000}
 body{font-family:Familjen,Helvetica,sans-serif;font-size:27px;line-height:1.4}
 /* The Kindle draws a box around whatever was tapped last, unless told not to. */
@@ -47,7 +48,7 @@ blockquote{margin:0 0 .85em;padding-left:1em;border-left:2px solid #000}
 
 /* News: a front page. front.js places every block; the thin lines run in the middle of the gaps. */
 #news{position:relative;overflow:hidden}
-#probe{position:absolute;left:0;top:0;visibility:hidden;font:40px Familjen,monospace}
+.probe{position:absolute;left:0;top:0;visibility:hidden;font-size:40px;white-space:nowrap}
 #today{position:absolute;left:0;right:0;top:0;height:68px;padding:0;font-size:50px;line-height:62px;border-bottom:4px solid #000}
 #renew{display:none;position:absolute;right:0;top:0;height:68px;cursor:pointer;line-height:66px}
 #renew.on{display:block}
@@ -74,10 +75,15 @@ blockquote{margin:0 0 .85em;padding-left:1em;border-left:2px solid #000}
 .offline .outside{display:none}
 .offline .site{display:block}
 
+/* Words to read, in stories, articles and poems, are set in a serif like print. Everything around them keeps the page's own font. */
+.fromnews p,.fromnews blockquote,.article p,.article blockquote{font-family:Newsreader,Georgia,serif;font-size:1.08em}
+.fromnews .from,.article .from{font-family:Familjen,Helvetica,sans-serif;font-size:.9em}
+.fromnews .date,.article .date,.work p{font-family:Familjen,Helvetica,sans-serif;font-size:1em}
+
 /* Photos in stories: photos.js shows one, with its caption, once the file is there. */
 .photo{display:none;margin:.3em 0 1.1em}
 .photo img{display:block}
-.photo p{margin:0;padding-top:8px;font-size:.7em;line-height:1.35;color:#444}
+.doc .photo p{font-family:Familjen,Helvetica,sans-serif;margin:0;padding-top:8px;font-size:.7em;line-height:1.35;color:#444}
 
 /* Art and design: the picture in the middle, the words below. app.js sets the frame's height. */
 .work .frame{overflow:hidden;text-align:center;white-space:nowrap}
@@ -176,5 +182,5 @@ blockquote{margin:0 0 .85em;padding-left:1em;border-left:2px solid #000}
 /* Poems: a line that has to wrap is indented, so that it doesn't look like a new one. */
 .poem h1{font-size:1.7em}
 .poem .stanza span{display:block;padding-left:1.5em;text-indent:-1.5em}
-.long .stanza{font-size:.9em}
+.article.long .stanza{font-size:.97em}
 .long .date{margin-bottom:.9em}

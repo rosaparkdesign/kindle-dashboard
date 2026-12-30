@@ -7,7 +7,7 @@ Choices already made, mostly by trying them on the Kindle. Changing one is fine 
 - It should feel like the owners' own device. No Kindle screens where we can avoid them: settings, Wi-Fi and the bookshelf are our own pages. The reading screen, system pop-ups and startup logo stay Amazon's.
 - Calm: lots of white, few choices, nothing that explains itself at length.
 - Hand-drawn: thin pen lines and small, friendly, original characters. Pixel art was considered and not chosen. Solemn news stories get no drawing.
-- One typeface everywhere: Familjen Grotesk. A serif was tried for News and removed.
+- Familjen Grotesk everywhere, with one exception: the body text of stories, articles and poems is Newsreader, a serif like print. Titles, dates, captions, art works and the News grid stay in Familjen Grotesk; a serif was tried there and removed.
 
 ## Plain controls
 
