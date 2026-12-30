@@ -179,6 +179,7 @@
     node.setAttribute('data-topic', item.topic);
     node.setAttribute('data-source', item.source);
     node.setAttribute('data-photo', item.photo ? photoName(item.link) : '');
+    node.setAttribute('data-original', item.photo || '');
     node.onclick = function () { return go(id); };
     for (i = 0; i < parts.length; i++) { node.appendChild(make(parts[i][0], parts[i][1])); }
     return node;
@@ -243,7 +244,7 @@
       for (i = 0; i < picks.length; i++) {
         pages.push(picks[i].line);
         delete picks[i].line;
-        if (picks[i].photo) { photos.push(photoName(picks[i].link) + '|' + picks[i].photo); picks[i].photo = 1; }
+        if (picks[i].photo) { photos.push(photoName(picks[i].link) + '|' + picks[i].photo); picks[i].photo = picks[i].photo.replace(/[?#].*$/, '').replace(/^.*\//, ''); }
         if (!has(current, picks[i].title)) { other = true; }
       }
       if (!other) { end('same'); return; }

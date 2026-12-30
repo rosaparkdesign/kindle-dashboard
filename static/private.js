@@ -6,7 +6,7 @@
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var KEEP = { p: 'p', li: 'p', blockquote: 'blockquote', h1: 'h2', h2: 'h2', h3: 'h3', h4: 'h3' };
   var SKIP = 'script|style|figure|figcaption|iframe|table|form|noscript|svg|button';
-  var BUTTONS = /^(subscribe( now)?|share|support|leave a comment|give a gift subscription|get more from .*|thanks for reading.*|(watch|read more|listen|more|related): .*|the post .* appeared first on .*|join the reasons to be cheerful community .*|join cancel anytime|weighed down by negative news\?|wait, you.re not a member yet\?|enter your email below .*|or click here to choose exactly .*|\[contact-form.*)$/i;
+  var BUTTONS = /^(subscribe( now)?|share|support|leave a comment|give a gift subscription|get more from .*|thanks for reading.*|(watch|read more|listen|more|related): .*|the post .* appeared first on .*|join the reasons to be cheerful community .*|join cancel anytime|weighed down by negative news\?|wait, you.re not a member yet\?|enter your email below .*|or click here to choose exactly .*|\[contact-form.*|(subscribe to|sign up for) our .*newsletter.*|independent journalism has never mattered more.*|(your|every|make a) (gift|donation) .*(doubled|matched|support).*)$/i;
   var found = [], pages = {};
 
   function decode(text) {
@@ -29,9 +29,20 @@
     }
     return '';
   }
-  /* Reduce a story to [tag, lines] blocks. */
+  /* The Kindle's script leaves <photo>file original-name</photo> where a story had one it can fetch, often in a figure with a caption. */
+  function photos(markup, out) {
+    markup = markup.replace(/<photo>\s*(photo-[a-z0-9]+\.(?:jpg|png))(?: ([^<]*))?<\/photo>(?:(?:(?!<photo>|<\/figure>|<\/p>)[\s\S]){0,400}?<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>)?/g, function (whole, file, name, caption) {
+      out.push({ file: file, name: name || '', caption: tidy((caption || '').replace(/<[^>]*>/g, ' ')).replace(/ ([.,;:)])/g, '$1') });
+      return '<photo' + (out.length - 1) + '>';
+    });
+    /* Out of the figure, which is left out with whatever else is in it. */
+    return markup.replace(/<figure\b[^>]*>[\s\S]*?<\/figure>/gi, function (figure) { return (figure.match(/<photo\d+>/g) || []).join(''); });
+  }
+  /* The same picture has the same name, whatever its size: photo-1024x683.jpg is photo.jpg. */
+  function plainName(name) { return tidy(name).toLowerCase().replace(/\.(jpe?g|png|webp)$/, '').replace(/-(\d+x\d+|scaled)$/, ''); }
+  /* Reduce a story to [tag, lines] blocks. A photo is ['photo', [], what it is]. */
   function blocks(markup) {
-    var out = [], tag = 'p', lines = [''], quote = false, strong = false, plain = false, i, parts, name, closing;
+    var out = [], tag = 'p', lines = [''], quote = false, strong = false, plain = false, i, parts, name, closing, pictures = [];
     function flush() {
       var kept = [], j, line;
       for (j = 0; j < lines.length; j++) { line = tidy(lines[j]); if (line) { kept.push(line); } }
@@ -42,7 +53,7 @@
       lines = [''];
       tag = quote ? 'blockquote' : 'p';
     }
-    markup = markup.replace(/<!--[\s\S]*?-->/g, '').replace(new RegExp('<(' + SKIP + ')\\b[^>]*>[\\s\\S]*?</\\1>', 'gi'), ' ');
+    markup = photos(markup.replace(/<!--[\s\S]*?-->/g, ''), pictures).replace(new RegExp('<(' + SKIP + ')\\b[^>]*>[\\s\\S]*?</\\1>', 'gi'), ' ');
     markup = markup.replace(/<(p|div|span)\b[^>]*class="[^"]*caption-text[^"]*"[^>]*>[\s\S]*?<\/\1>/gi, ' ');
     parts = markup.split(/(<[^>]*>)/);
     for (i = 0; i < parts.length; i++) {
@@ -51,6 +62,7 @@
         if (!strong && tidy(parts[i])) { plain = true; }
         continue;
       }
+      if (/^<photo\d+>$/.test(parts[i])) { flush(); out.push(['photo', [], pictures[+parts[i].slice(6, -1)]]); continue; }
       name = (/^<\/?([a-z0-9]+)/i.exec(parts[i]) || ['', ''])[1].toLowerCase();
       closing = parts[i].charAt(1) === '/';
       if (name === 'br') { lines.push(''); }
@@ -65,12 +77,13 @@
     return out;
   }
   function read(kind, source, count, xml) {
-    var chunks = xml.split(/<(?:item|entry)(?:\s[^>]*)?>/).slice(1), items = [], i, body, last, when, whole, date;
+    var chunks = xml.split(/<(?:item|entry)(?:\s[^>]*)?>/).slice(1), items = [], i, body, last, at, when, whole, date;
     for (i = 0; i < chunks.length && items.length < count; i++) {
       whole = field(chunks[i], ['content:encoded', 'content']);
       whole = whole.replace(/<h\d[^>]*>\s*donating = loving[\s\S]*$/i, ''); /* The Marginalian's appeal, the same under every piece */
       body = blocks(whole || field(chunks[i], ['description', 'summary']));
-      last = body.length ? body[body.length - 1][1].join(' ') : '';
+      for (at = body.length - 1; at > 0 && body[at][0] === 'photo';) { at--; }
+      last = body.length ? body[at][1].join(' ') : '';
       /* Skip posts for paying readers and cut-off ones: Articles are read whole. */
       if (!body.length || (kind === 'reads' && (/^(read more|continue reading)/i.test(last) || size(body) < 1200))) { continue; }
       date = field(chunks[i], ['pubDate', 'published', 'updated']);
@@ -95,9 +108,18 @@
     if (text) { node.appendChild(document.createTextNode(text)); }
     return node;
   }
+  /* An empty place, which photos.js fills when the story is opened. */
+  function photo(what) {
+    var node = make('div', 'photo');
+    node.setAttribute('data-file', what.file);
+    node.appendChild(make('div'));
+    if (what.caption) { node.appendChild(make('p', '', what.caption)); }
+    return node;
+  }
   function addBlocks(doc, body, before) {
     var i, j, node;
     for (i = 0; i < body.length; i++) {
+      if (body[i][0] === 'photo') { doc.insertBefore(photo(body[i][2]), before); continue; }
       node = make(body[i][0]);
       for (j = 0; j < body[i][1].length; j++) {
         if (j) { node.appendChild(make('br')); }
@@ -160,30 +182,38 @@
       pages[link] = blocks(field(markup, ['content:encoded']) || markup);
     } catch (e) { /* the summary stays */ }
   };
+  /* The front page's photo opens the story too, unless the story has it already. */
+  function lead(row, body) {
+    var file = row && row.getAttribute('data-photo'), name = file && plainName(row.getAttribute('data-original') || ''), i;
+    if (!file || !PHOTOS.hasOwnProperty(file)) { return body; }
+    for (i = 0; i < body.length; i++) { if (body[i][0] === 'photo' && (!name || plainName(body[i][2].name) === name)) { return body; } }
+    return [['photo', [], { file: file, name: name, caption: tidy(row.getElementsByTagName('small')[0].innerHTML) }]].concat(body);
+  }
   /* Swap a news summary for the full story, if the Kindle has it. */
-  function complete(doc) {
+  function complete(doc, row) {
     var body = pages.hasOwnProperty(doc.getAttribute('data-link')) ? pages[doc.getAttribute('data-link')] : [], node, next;
     if (size(body) < 600) { return false; }
     for (node = doc.firstChild; node; node = next) {
       next = node.nextSibling;
       if (node.nodeName !== 'H1' && node.className !== 'from' && node.className !== 'date' && node.className !== 'end') { doc.removeChild(node); }
     }
-    addBlocks(doc, body, all(doc, 'end')[0]);
+    addBlocks(doc, lead(row, body), all(doc, 'end')[0]);
     return true;
   }
   /* Put them among the stories already on the page. Two private articles go before each public one. */
   window.placePrivate = function () {
     var view = document.getElementById('view'), word = document.getElementById('word');
-    var docs, stories, rows, shown = {}, fetched = false, reads, i, j, spot;
+    var docs, stories, rows, shown = {}, fetched = false, reads, i, j, spot, row;
     placeChoice();
     docs = all(view, 'article'); stories = all(view, 'fromnews'); rows = all(document.getElementById('news'), 'item');
     for (i in pages) { if (pages.hasOwnProperty(i)) { fetched = true; } }
     for (i = 0; i < stories.length; i++) {
       shown[stories[i].getAttribute('data-title')] = true;
       /* Only whole articles belong in News, so a story the Kindle could not fetch gives way to the next one. */
-      if (!complete(stories[i]) && fetched) {
+      for (row = null, j = 0; j < rows.length; j++) { if (rows[j].getAttribute('href') === '#' + stories[i].id) { row = rows[j]; } }
+      if (!complete(stories[i], row) && fetched) {
         view.removeChild(stories[i]);
-        for (j = rows.length - 1; j >= 0; j--) { if (rows[j].getAttribute('href') === '#' + stories[i].id) { rows[j].parentNode.removeChild(rows[j]); } }
+        if (row) { row.parentNode.removeChild(row); }
       }
     }
     reads = mix('reads', shown);

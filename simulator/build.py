@@ -12,7 +12,7 @@ for name, site in (pair.split("=") for pair in sys.argv[2:]):
     for font in here.glob("fonts/*.woff2"):
         shutil.copy(font, folder)
     css = folder / "style.css"
-    css.write_text(faces + css.read_text() + ".item u{-webkit-filter:grayscale(1);filter:grayscale(1)}\n")  # as on e-ink
+    css.write_text(faces + css.read_text() + ".item u,.photo img{-webkit-filter:grayscale(1);filter:grayscale(1)}\n")  # as on e-ink
 
     # mine.js may be older than the page here: keep the news it doesn't know, and show the photos that are there.
     private, page = folder / "private.js", folder / "index.html"

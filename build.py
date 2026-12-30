@@ -183,7 +183,8 @@ def setting(name, label):
 def row(item, name):
     """front.js lays these out as a newspaper page; static/pick.js makes the same rows from what the Kindle chose."""
     photo = photo_name(item["link"]) if item["photo"] else ""
-    return (f'<a class="item" href="#{name}" data-topic="{e(item["topic"])}" data-source="{e(item["source"])}" data-photo="{photo}" onclick="return go(this.hash.slice(1))">'
+    original = urllib.parse.urlsplit(item["photo"]).path.rsplit("/", 1)[-1]  # tells whether the story itself has the same photo
+    return (f'<a class="item" href="#{name}" data-topic="{e(item["topic"])}" data-source="{e(item["source"])}" data-photo="{photo}" data-original="{e(original)}" onclick="return go(this.hash.slice(1))">'
             f'<em></em><u></u><small>{e(item["photo_credit"])}</small><b>{e(shorten(item["title"], 120))}</b><span>{e(item["topic"])}</span><i>{e(item["summary"])}</i></a>')
 
 
@@ -286,7 +287,7 @@ def build(config, load, out, now):
           f'<div id="view">{docs}</div><div id="mask"></div>'
           f'<div id="bar"><table><tr>{nav}</tr></table></div>'
           '<script src="facts.js"></script><script src="works.js"></script><script src="news.js"></script><script src="pick.js"></script><script src="private.js"></script><script>placePrivate()</script>'
-          '<script src="words.js"></script><script src="game.js"></script><script src="pairs.js"></script><script src="mines.js"></script><script src="home.js"></script>'
+          '<script src="words.js"></script><script src="game.js"></script><script src="pairs.js"></script><script src="mines.js"></script><script src="home.js"></script><script src="photos.js"></script>'
           + ('<script src="device.js"></script>' if (ROOT / "static/device.js").exists() else "") +
           '<script src="settings.js"></script><script src="wifi.js"></script><script src="books.js"></script><script src="front.js"></script><script src="app.js"></script>'
           f'<script>watchStamp("{stamp}")</script></body></html>')

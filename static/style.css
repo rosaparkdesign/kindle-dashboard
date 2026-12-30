@@ -74,6 +74,11 @@ blockquote{margin:0 0 .85em;padding-left:1em;border-left:2px solid #000}
 .offline .outside{display:none}
 .offline .site{display:block}
 
+/* Photos in stories: photos.js shows one, with its caption, once the file is there. */
+.photo{display:none;margin:.3em 0 1.1em}
+.photo img{display:block}
+.photo p{margin:0;padding-top:8px;font-size:.7em;line-height:1.35;color:#444}
+
 /* Art and design: the picture in the middle, the words below. app.js sets the frame's height. */
 .work .frame{overflow:hidden;text-align:center;white-space:nowrap}
 .work .frame img{max-width:100%;vertical-align:middle}

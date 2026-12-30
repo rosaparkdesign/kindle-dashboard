@@ -87,7 +87,38 @@
     /* Lists and articles reopen where you left them; tapping the tab you are on starts over. */
     page = again || document.body.className === 'story' ? 0 : Math.min(pages[name] || 0, starts.length - 1);
     show();
+    showPhotos(doc);
     return false;
+  };
+  /* A photo that doesn't fit on what is left of a screen moves on past the next words, so no large gap is left before it. */
+  function fill() {
+    var photos = doc.querySelectorAll('.photo'), i, tries, next, at;
+    for (i = 0; i < photos.length; i++) {
+      for (tries = 0; tries < 6 && photos[i].offsetHeight; tries++) {
+        measure();
+        at = ends.indexOf(photos[i].offsetTop);
+        if (at < 0 || starts[at] + height - ends[at] < 60) { break; }
+        next = photos[i].nextSibling;
+        while (next && /^H\d$/.test(next.nodeName)) { next = next.nextSibling; } /* never between a heading and its text */
+        if (!next || (next.nodeName !== 'P' && next.nodeName !== 'BLOCKQUOTE')) { break; }
+        doc.insertBefore(photos[i], next.nextSibling);
+      }
+    }
+    measure();
+  }
+  /* Photos have come in while someone may be reading: change the page, and stay at the same words. */
+  window.settle = function (change) {
+    var node = doc.firstChild, top = starts[page], into = 0, at;
+    while (page && node && (node.nodeType !== 1 || node.offsetTop + node.offsetHeight <= top)) { node = node.nextSibling; }
+    if (node && page) { into = Math.max(0, top - node.offsetTop); }
+    if (!change()) { return; }
+    lay();
+    fill();
+    if (page && node) {
+      at = node.offsetTop + into;
+      for (page = 0; page + 1 < starts.length && starts[page + 1] <= at;) { page++; }
+    }
+    show();
   };
   /* What the page shows has changed under it. */
   window.relay = function () { lay(); page = Math.min(page, starts.length - 1); show(); };
