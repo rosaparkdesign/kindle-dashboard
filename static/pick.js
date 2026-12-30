@@ -78,6 +78,8 @@
   function choose(lists, now) {
     var common = set(NEWS.common.split(' ')), skip = new RegExp(NEWS.skip, 'i'), minor = new RegExp(NEWS.minor), light = set(NEWS.light);
     var all = {}, titles = [], names = {}, telling = {}, ordinary = {}, nearby = {}, hard = {}, picks = [], used = {}, newest = 0, i, j, k, t, item, topic, list, some, age, score, near, taken, count;
+    var missed = {}, today = new Date().getTime(); /* stories that could not be fetched, from private.js */
+    try { missed = JSON.parse(localStorage.missed || '{}'); } catch (e) { /* none */ }
     function text(title) { return title.replace(/\u2019/g, "'").replace(/'s/g, ''); }
     function add(index, word, n) { var key = '.' + word.slice(0, 4); (index[key] = index[key] || []).push([word, n]); }
     function subject(one) {
@@ -138,7 +140,7 @@
         for (j = 0; j < lists[t][1][i].length; j++) {
           item = lists[t][1][i][j];
           age = item.when ? (now - item.when) / 86400000 : 9;
-          if (item.signal || item.link.indexOf('/show/') >= 0 || age > 7 || skip.test(item.title)) { continue; }
+          if (item.signal || item.link.indexOf('/show/') >= 0 || age > 7 || skip.test(item.title) || today - (missed[item.link] || 0) < 86400000) { continue; }
           near = matches(item.title);
           for (taken = false, k = 0; k < picks.length; k++) { if (near[all['.' + picks[k].title].n]) { taken = true; } }
           if (has(light, topic)) { for (k in near) { if (hard[k] && titles[k] !== item.title) { taken = true; } } }

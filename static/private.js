@@ -216,9 +216,19 @@
     addBlocks(doc, lead(row, body), all(doc, 'end')[0]);
     return true;
   }
+  /* Remember for a day which stories could not be fetched, so pick.js takes others. */
+  function missed(link) {
+    var old = {}, kept = {}, now = new Date().getTime(), k;
+    try {
+      old = JSON.parse(localStorage.missed || '{}');
+      for (k in old) { if (now - old[k] < 86400000) { kept[k] = old[k]; } }
+      if (link && !kept[link]) { kept[link] = now; }
+      localStorage.missed = JSON.stringify(kept);
+    } catch (e) { /* the story may be chosen again */ }
+  }
   /* Put the full stories in the place of the summaries. */
   window.placePrivate = function () {
-    var view = document.getElementById('view'), stories, rows, fetched = false, i, j, row;
+    var view = document.getElementById('view'), stories, rows, fetched = false, gone = [], i, j, row;
     placeChoice();
     stories = all(view, 'fromnews'); rows = all(document.getElementById('news'), 'item');
     for (i in pages) { if (pages.hasOwnProperty(i)) { fetched = true; } }
@@ -227,10 +237,12 @@
       /* Only whole articles belong in News, so a story the Kindle could not fetch gives way to the next one. */
       for (row = null, j = 0; j < rows.length; j++) { if (rows[j].getAttribute('href') === '#' + stories[i].id) { row = rows[j]; } }
       if (!complete(stories[i], row) && fetched) {
+        gone.push(stories[i].getAttribute('data-link'));
         view.removeChild(stories[i]);
         if (row) { row.parentNode.removeChild(row); }
       }
     }
+    if (gone.length < 3) { for (i = 0; i < gone.length; i++) { missed(gone[i]); } } /* more at once is lost Wi-Fi, not the stories */
   };
   if (document.documentElement.className.indexOf('offline') >= 0) { document.write('<script src="mine.js"><\/script>'); }
 }());

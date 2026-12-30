@@ -17,6 +17,7 @@
 - Ten topics for seven places: Climate, Technology and Health step in when a topic above them has nothing good.
 - **The Guardian** needs a free personal key, limited to 500 requests a day. It is only in `daily/guardian-key.txt` on the Kindle. `{guardian-key}` in `feeds.json` is a placeholder that the Kindle fills in. Never replace it with the key.
 - **ProPublica** forbids automated republishing, so its text is only ever fetched by the Kindle.
+- A few Guardian stories answer 403 to the key while others work; the reason is unknown. A story the Kindle could not fetch leaves the page and isn't chosen again for a day (`localStorage.missed`).
 - Photos: `"photos": false` leaves out a source's front page photo, as for The Guardian: its free keys may only get an article's main image, and nobody has read the full terms.
 - Photos inside stories, in News and Inspo, come only from the addresses under `"photos_from"`, at most four a story, with the caption because it names the photographer. That list is what keeps ads and banners out. `"photos_not"` can name adverts that come from an allowed address. ProPublica limits republishing photos, so only the Kindle ever fetches them. Never put them in this repository, the site or a shared simulator.
 
