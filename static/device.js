@@ -48,7 +48,7 @@
       call(lines, function (how) { if (how === 'ok') { setTimeout(look, 3000); } else { done('failed'); } });
     }
     window.DEVICE = {
-      can: ['airplane', 'wifi', 'networks', 'light', 'battery', 'refresh', 'restart', 'books', 'pick'],
+      can: ['airplane', 'wifi', 'networks', 'light', 'battery', 'refresh', 'restart', 'books', 'pick', 'works'],
       read: function (done) {
         call(['state'], function (now) {
           var out = {};
@@ -70,6 +70,8 @@
         lines.push('D ' + JSON.stringify(String(choice.data)).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029'));
         wait(lines, done);
       },
+      /* Fetch pictures into the page's folder, in this order, at most 40: "work-name.jpg|https://...". Those not listed are deleted. */
+      works: function (list, done) { call(['works'].concat(list.slice(0, 40)), function (how) { if (done) { done(how === 'ok' ? 'ok' : 'failed'); } }); },
       note: function (text) { call(['note', String(text).replace(/[\r\n]+/g, ' ')]); },
       restart: function () { call(['restart']); },
       networks: function (done) { call(['networks'], done); },

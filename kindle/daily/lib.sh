@@ -294,17 +294,40 @@ get_photo() { # $1: file, $2: address. Fails only when there is no room left.
 	[ -s "$TARGET/$1" ] && return 0
 	[ "$(df -k /var/local | tail -n 1 | awk '{ print $(NF - 2) }')" -gt 10000 ] || { log "no room for photos"; return 1; }
 	rm -f "/tmp/$1"
-	curl -fsSL -m 25 --max-filesize 1500000 -o "/tmp/$1" "$2" 2>> "$LOG"
+	code=$(curl -fsSL -m 25 --max-filesize 1500000 -w '%{http_code}' -o "/tmp/$1" "$2" 2>> "$LOG")
 	why=$?
 	if [ $why -eq 0 ] && [ "$(wc -c < "/tmp/$1")" -le 1500000 ] && real_photo "/tmp/$1"; then
 		cp "/tmp/$1" "$TARGET/$1.new" && mv "$TARGET/$1.new" "$TARGET/$1"
 	else
 		log "no usable photo at $2"
-		# Refused (22), too big (63) or no photo at all: don't ask again at every update. Anything else may just be the Wi-Fi.
-		case $why in 0 | 22 | 63) echo "$1" >> "$PRIVATE_DIR/unusable.txt" ;; esac
+		# Refused, gone, too big (63) or no photo at all: don't ask again at every update. Anything else may pass.
+		case "$why $code" in 0\ * | 63\ * | 22\ 40[0-6] | 22\ 41[0-5]) echo "$1" >> "$PRIVATE_DIR/unusable.txt" ;; esac
 	fi
 	rm -f "/tmp/$1"
 	return 0
+}
+# Pictures of art and design works, which the page asks for a few swipes ahead (works in serve.sh), in that order.
+# A newer list takes over at once, and pictures it doesn't name are deleted.
+WORKS="$PRIVATE_DIR/works.txt"
+work_photos() {
+	[ -d /tmp/daily.works-lock ] && [ $(($(date +%s) - $(date -r /tmp/daily.works-lock +%s))) -gt 1800 ] && rmdir /tmp/daily.works-lock
+	mkdir /tmp/daily.works-lock 2>/dev/null || return 0 # the one at work sees the new list
+	again=1
+	while [ -n "$again" ]; do
+		again=""
+		cp "$WORKS" /tmp/daily.works-now
+		for saved in "$TARGET"/work-*.jpg; do
+			grep -q "^${saved##*/}|" /tmp/daily.works-now || rm -f "$TARGET/${saved##*/}"
+		done
+		while IFS='|' read -r file address; do
+			cmp -s "$WORKS" /tmp/daily.works-now || { again=1; break; }
+			grep -q "^$file\$" "$PRIVATE_DIR/unusable.txt" 2>/dev/null && continue
+			get_photo "$file" "$address" || break
+		done < /tmp/daily.works-now
+		cmp -s "$WORKS" /tmp/daily.works-now || again=1
+	done
+	rm -f /tmp/daily.works-now
+	rmdir /tmp/daily.works-lock
 }
 # The photos inside the stories. They come last and in the background, so the text never waits for them.
 inner_photos() {

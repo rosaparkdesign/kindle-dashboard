@@ -39,4 +39,4 @@ Last updated: 30 December 2026
 
 Add a line with your branch when you start something large, and remove it when it is merged.
 
-- Nothing listed.
+- Art pictures fetched ahead for an endless Inspo: `works-photos` (scripts, needs a USB copy of `lib.sh` and `serve.sh`) and `endless` (pages).

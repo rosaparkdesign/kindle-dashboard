@@ -86,6 +86,25 @@ case "$1" in
 		) < /dev/null > /dev/null 2>&1 &
 		echo '"ok"'
 		;;
+	works) # pictures the page will want soon, one "file|address" a line
+		mkdir -p "$PRIVATE_DIR"
+		count=0
+		: > "$WORKS.$$"
+		while [ $count -lt 40 ] && IFS='|' read -r file address; do
+			case "$file" in *[!a-z0-9.-]*) continue ;; work-?*.jpg) ;; *) continue ;; esac
+			case "$address" in *[!A-Za-z0-9:/.,_%!-]*) continue ;; https://www.artic.edu/iiif/2/?* | https://openaccess-cdn.clevelandart.org/?*) ;; *) continue ;; esac
+			echo "$file|$address" >> "$WORKS.$$"
+			count=$((count + 1))
+		done
+		if [ $count -gt 0 ]; then
+			mv "$WORKS.$$" "$WORKS"
+			(work_photos) < /dev/null > /dev/null 2>&1 & # in brackets, or the answer waits for it
+			echo '"ok"'
+		else
+			rm -f "$WORKS.$$"
+			echo '"failed"'
+		fi
+		;;
 	note) # a line for the log, such as how long the page took
 		read -r line
 		log "page: $(printf '%s' "$line" | tr -cd 'A-Za-z0-9 .,:-' | cut -c1-120)"
