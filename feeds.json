@@ -34,11 +34,11 @@
     "https://i0.wp.com/www.themarginalian.org/wp-content/"
   ],
   "reads": [
-    {"name": "The Creative Independent", "url": "https://thecreativeindependent.com/feed.xml", "count": 2, "private": true},
-    {"name": "Reasons to be Cheerful", "url": "https://reasonstobecheerful.world/feed/", "count": 2, "private": true},
-    {"name": "Escaping Flatland", "url": "https://www.henrikkarlsson.xyz/feed", "count": 1, "private": true},
-    {"name": "The Marginalian", "url": "https://www.themarginalian.org/feed/", "count": 1, "private": true},
-    {"name": "Mostly Aesthetics", "url": "https://www.mostlyaesthetics.com/feed", "count": 1, "private": true},
-    {"name": "Dear Somebody", "url": "https://meeraleepatel.substack.com/feed", "count": 1, "private": true}
+    {"name": "The Creative Independent", "url": "https://thecreativeindependent.com/feed.xml", "count": 3, "private": true},
+    {"name": "Reasons to be Cheerful", "url": "https://reasonstobecheerful.world/feed/", "count": 4, "private": true},
+    {"name": "Escaping Flatland", "url": "https://www.henrikkarlsson.xyz/feed", "count": 3, "private": true},
+    {"name": "The Marginalian", "url": "https://www.themarginalian.org/feed/", "count": 2, "private": true},
+    {"name": "Mostly Aesthetics", "url": "https://www.mostlyaesthetics.com/feed", "count": 2, "private": true},
+    {"name": "Dear Somebody", "url": "https://meeraleepatel.substack.com/feed", "count": 2, "private": true}
   ]
 }

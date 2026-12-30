@@ -1,7 +1,7 @@
 /* ES5 only. One page holds everything: the news list, each story, and the game; one "doc" shows at a time.
    Long docs turn like book pages, which suits e-ink better than scrolling. */
 (function () {
-  var STORIES = 7, SPOTS = 7, EDGE = 72; /* a tap this close to the top goes home */
+  var STORIES = 7, EDGE = 72; /* a tap this close to the top goes home */
   var SHEETS = { settings: 'home', networks: 'settings', password: 'networks' }; /* settings pages, and where each leads back to */
   var parent, doc, page = 0, pages = {}, places = {}, article, swiped = 0, view, spacer, starts, ends, height;
   function now() { return new Date().getTime(); }
@@ -60,7 +60,7 @@
   }
   window.go = function (name) {
     var again, tab;
-    if (name === 'reads') { name = article; }
+    if (name === 'reads') { name = el(article) ? article : document.querySelector('.article').id; } /* yesterday's articles are gone */
     if (!el(name)) { return false; }
     again = doc && doc.id === name;
     if (doc) { pages[doc.id] = page; places[doc.id] = place(); doc.style.display = 'none'; }
@@ -226,18 +226,11 @@
     }, 10000);
   };
   window.onload = function () {
-    var rows, pieces, picture, i, first = 'home';
+    var rows, i, first = 'home';
     view = el('view');
     spacer = document.createElement('div');
     view.appendChild(spacer);
     for (rows = el('news').querySelectorAll('.item'), i = STORIES; i < rows.length; i++) { el('news').removeChild(rows[i]); } /* one front page */
-    /* A small drawing opens each newsletter, a different set each day. Reported pieces (r0...) can be grim, so they get none. */
-    for (pieces = document.querySelectorAll('.article[id^=pr]'), i = 0; i < pieces.length; i++) {
-      picture = document.createElement('img');
-      picture.className = 'spot';
-      picture.src = 'spot-' + ((i + Math.floor(now() / 86400000)) % SPOTS) + '.png';
-      pieces[i].insertBefore(picture, pieces[i].querySelector('h1')); /* beside the source */
-    }
     article = (document.querySelector('.article') || el('news')).id;
     try { if (localStorage.reopen === 'news') { first = 'news'; } localStorage.removeItem('reopen'); } catch (e) { /* no matter */ }
     go(first);

@@ -268,7 +268,7 @@ def build(config, load, out, now):
     docs = (home + '<div class="doc" id="news"><h1 id="today"></h1><a id="renew" onclick="return renew()"><span></span><img src="renew.png" alt="Look for newer stories"></a>' + "".join(row(i, f"n{n}") for n, i in enumerate(news)) + "</div>"
             + "".join(story(i, f"n{n}", "fromnews") for n, i in enumerate(news))
             + "".join(story(i, f"r{n}", "article") for n, i in enumerate(reads))
-            + "".join(f'<div class="doc article {name}"></div>' for name in ('poem" id="v0', 'work" id="w0', 'work" id="w1', 'poem" id="v1', 'work" id="w2', 'work" id="w3'))  # works.js fills these, new ones each day
+            + "".join(f'<div class="doc article {name}"></div>' for name in ('work" id="w0', 'poem" id="v0', 'work" id="w1', 'work" id="w2', 'poem" id="v1', 'work" id="w3', 'work" id="w4', 'poem" id="v2', 'work" id="w5', 'poem" id="v3'))  # works.js fills these, new ones each day; private.js puts the articles between them
             + f'<div class="doc" id="word">{game}</div>'
             + '<div class="doc play" id="pairs"><p class="note"></p><table class="board"></table><p class="keys"></p></div>'
             + '<div class="doc play" id="mines"><p class="note"></p><table class="board"></table><p class="keys"></p></div>'

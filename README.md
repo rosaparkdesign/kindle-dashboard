@@ -13,8 +13,8 @@ Working on this with a coding agent? It should start with [AGENTS.md](AGENTS.md)
 - **Home page:** a greeting for the time of day and a fact, new each day and at each tap, from `facts.json`, each with the source it was checked against. `picture` names a drawing from `art/home.js`.
 - **Change the game's words:** edit `answers.txt`.
 - **Try it locally:** `python3 build.py`, then open `public/index.html`. Add `--samples tests/samples` to build with invented stories, without a network.
-- **Art and design works:** `works.json` lists them, with their pictures in `works/`. Four a day appear among the articles. This site is public, so use only pictures that anyone may republish.
-- **Poems:** `poems.json` lists them. Two a day appear in Inspo. Only texts that are free to republish; see `docs/sources.md`.
+- **Art and design works:** `works.json` lists them, with their pictures in `works/`. Six a day appear in Inspo. This site is public, so use only pictures that anyone may republish.
+- **Poems:** `poems.json` lists them. Four a day appear in Inspo. Only texts that are free to republish; see `docs/sources.md`.
 - **Change the pictures:** edit `art/ink.js` (small drawings), `art/home.js` (home page) or `art/sleep.js` (sleep screens, exactly 758x1024 in grey), then run it to redraw them into `static/`.
 - **Time zone:** `build.py --timezone`, Los Angeles by default. The home page's greeting goes by this zone, because the Kindle's own may be wrong.
 

@@ -24,6 +24,7 @@ Last updated: 30 December 2026
 - **Text size in the settings**, and that the Kindle still remembers it after a restart (`localStorage.text`).
 - Finding and joining a network on our own Wi-Fi page ("looked for networks", "joined after").
 - Typing in the word game after a fix, and the art works and poems in Inspo.
+- **Inspo's new mix** (six works, four poems, four articles) and its change at midnight, and News from three sources only.
 - The sleep pictures: the log says they are in place, but nobody has said they saw one.
 
 ## Known problems

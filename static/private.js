@@ -7,7 +7,8 @@
   var KEEP = { p: 'p', li: 'p', blockquote: 'blockquote', h1: 'h2', h2: 'h2', h3: 'h3', h4: 'h3' };
   var SKIP = 'script|style|aside|figure|figcaption|iframe|table|form|noscript|svg|button';
   var BUTTONS = /^(subscribe( now)?|share|support|leave a comment|give a gift subscription|get more from .*|thanks for reading.*|(watch|read more|listen|more|related): .*|the post .* appeared first on .*|join the reasons to be cheerful community .*|join cancel anytime|weighed down by negative news\?|wait, you.re not a member yet\?|enter your email below .*|or click here to choose exactly .*|\[contact-form.*|(subscribe to|sign up for) our .*newsletter.*|grow your mind|independent journalism has never mattered more.*|(your|every|make a) (gift|donation) .*(doubled|matched|support).*)$/i;
-  var found = [], pages = {};
+  var READS = 4, PLACES = ['w2', 'w4', 'w5', 'word'], SPOTS = 7; /* articles a day, and what each comes before */
+  var found = [], pages = {}, shown = {}, placed;
 
   function decode(text) {
     return text.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, function (all, code) {
@@ -79,26 +80,33 @@
     flush();
     return out;
   }
-  function read(kind, source, count, xml) {
-    var chunks = xml.split(/<(?:item|entry)(?:\s[^>]*)?>/).slice(1), items = [], i, body, last, at, when, whole, date;
-    for (i = 0; i < chunks.length && items.length < count; i++) {
-      whole = field(chunks[i], ['content:encoded', 'content']);
-      whole = whole.replace(/<h\d[^>]*>\s*donating = loving[\s\S]*$/i, ''); /* The Marginalian's appeal, the same under every piece */
-      body = blocks(whole || field(chunks[i], ['description', 'summary']));
-      for (at = body.length - 1; at > 0 && body[at][0] === 'photo';) { at--; }
-      last = body.length ? body[at][1].join(' ') : '';
-      /* Skip posts for paying readers and cut-off ones: Articles are read whole. */
-      if (!body.length || (kind === 'reads' && (/^(read more|continue reading)/i.test(last) || size(body) < 1200))) { continue; }
+  /* The articles in a feed. Taking one apart is slow on the Kindle, so whole() does that only for those of the day. */
+  function read(source, xml) {
+    var chunks = xml.split(/<(?:item|entry)(?:\s[^>]*)?>/).slice(1), items = [], i, when, date;
+    for (i = 0; i < chunks.length; i++) {
       date = field(chunks[i], ['pubDate', 'published', 'updated']);
       when = /(\d{4})-(\d\d)-(\d\d)/.exec(date);
       when = when ? new Date(+when[1], when[2] - 1, +when[3]) : new Date(date);
       items.push({
-        title: tidy(field(chunks[i], ['title'])), source: source, body: body,
+        title: tidy(field(chunks[i], ['title'])), source: source, xml: chunks[i],
         author: tidy(field(chunks[i], ['dc:creator', 'name'])).replace(/, .*/, ''),
         when: isNaN(when.getTime()) ? '' : when.getDate() + ' ' + MONTHS[when.getMonth()]
       });
     }
     return items;
+  }
+  /* False for posts for paying readers and cut-off ones: Articles are read whole. */
+  function whole(item) {
+    var markup, body, last, at;
+    if (item.xml) {
+      markup = field(item.xml, ['content:encoded', 'content']).replace(/<h\d[^>]*>\s*donating = loving[\s\S]*$/i, ''); /* The Marginalian's appeal, the same under every piece */
+      body = item.body = blocks(markup || field(item.xml, ['description', 'summary']));
+      item.xml = '';
+      for (at = body.length - 1; at > 0 && body[at][0] === 'photo';) { at--; }
+      last = body.length ? body[at][1].join(' ') : '';
+      item.good = body.length > 0 && !/^(read more|continue reading)/i.test(last) && size(body) >= 1200;
+    }
+    return item.good;
   }
   function size(body) {
     var total = 0, i;
@@ -145,22 +153,42 @@
     doc.appendChild(end);
     return doc;
   }
-  /* The sources take turns. */
-  function mix(kind, shown) {
-    var out = [], n, i, j, left, more = true;
-    for (i = 0; i < found.length; i++) { /* no article that is already in News */
-      left = [];
-      for (j = 0; j < found[i].items.length; j++) { if (!shown.hasOwnProperty(found[i].items[j].title)) { left.push(found[i].items[j]); } }
-      found[i].items = left.slice(0, found[i].count);
-    }
-    for (n = 0; more; n++) {
-      more = false;
-      for (i = 0; i < found.length; i++) {
-        if (found[i].kind === kind && found[i].items[n]) { out.push(found[i].items[n]); more = true; }
+  /* The day's articles: one from each of the first two sources in feeds.json, every day, and one from two of the others, which take turns.
+     Of a source, the newest piece not shown before, or else the one shown longest ago. The Kindle remembers which day it showed each. */
+  function choose(day) {
+    var others = found.slice(2), order = found.slice(0, 2), seen = {}, kept = {}, out = [], i, j, k, title, one, best;
+    function when(item) { return seen.hasOwnProperty(item.title) ? seen[item.title] === day ? -1 : seen[item.title] : 0; }
+    try { seen = JSON.parse(localStorage.reads) || {}; } catch (e) { /* nothing remembered yet */ }
+    for (i = 0; i < others.length; i++) { order.push(others[(day * 2 + i) % others.length]); }
+    for (i = 0; i < order.length && out.length < READS; i++) {
+      for (best = null, k = 0; k < order[i].items.length && !best; k++) {
+        for (one = null, j = 0; j < order[i].items.length; j++) {
+          if (!order[i].items[j].tried && (!one || when(order[i].items[j]) < when(one))) { one = order[i].items[j]; }
+        }
+        if (!one) { break; }
+        if (!shown.hasOwnProperty(one.title) && whole(one)) { best = one; } else { one.tried = true; }
       }
+      if (best) { out.push(best); seen[best.title] = day; }
     }
-    return out;
+    for (title in seen) { if (seen.hasOwnProperty(title) && day - seen[title] < 90) { kept[title] = seen[title]; } }
+    try { localStorage.reads = JSON.stringify(kept); } catch (e2) { /* then it starts with the newest again */ }
+    return out.length > 2 ? [out[0], out[2], out[1]].concat(out.slice(3)) : out;
   }
+  /* Between the works and poems (build.py has their order). Called again when a new day begins. */
+  window.placeReads = function () {
+    var view = document.getElementById('view'), day = dayNumber(), old, reads, i, doc, spot;
+    if (day === placed || !found.length) { return; }
+    placed = day;
+    for (old = all(view, 'read'), i = 0; i < old.length; i++) { view.removeChild(old[i]); }
+    for (reads = choose(day), i = 0; i < reads.length; i++) {
+      doc = story(reads[i], 'pr' + day + '-' + i, 'article read');
+      /* A small drawing opens each, a different set each day. */
+      spot = make('img', 'spot');
+      spot.src = 'spot-' + ((i + day) % SPOTS) + '.png';
+      doc.insertBefore(spot, doc.querySelector('h1')); /* beside the source */
+      view.insertBefore(doc, document.getElementById(PLACES[i]));
+    }
+  };
   function all(parent, className) {
     var out = [], node;
     for (node = parent.firstChild; node; node = node.nextSibling) {
@@ -171,7 +199,7 @@
   window.FEED = { field: field, tidy: tidy, months: MONTHS };
   window.gotFeed = function (kind, source, count, xml) {
     if (kind === 'news') { gotNews(source, count, xml); return; }
-    try { found.push({ kind: kind, count: count, items: read(kind, source, count + 2, xml) }); } catch (e) { /* one odd feed must not take the page down */ }
+    try { found.push({ items: read(source, xml) }); } catch (e) { /* one odd feed must not take the page down */ }
   };
   /* Photos for the front page that the Kindle has fetched. */
   window.PHOTOS = {};
@@ -203,12 +231,11 @@
     addBlocks(doc, lead(row, body), all(doc, 'end')[0]);
     return true;
   }
-  /* Put them among the stories already on the page. Two private articles go before each public one. */
+  /* Put the full stories in the place of the summaries, and the day's articles in Inspo. */
   window.placePrivate = function () {
-    var view = document.getElementById('view'), word = document.getElementById('word');
-    var docs, stories, rows, shown = {}, fetched = false, reads, i, j, spot, row;
+    var view = document.getElementById('view'), stories, rows, fetched = false, i, j, row;
     placeChoice();
-    docs = all(view, 'article'); stories = all(view, 'fromnews'); rows = all(document.getElementById('news'), 'item');
+    stories = all(view, 'fromnews'); rows = all(document.getElementById('news'), 'item');
     for (i in pages) { if (pages.hasOwnProperty(i)) { fetched = true; } }
     for (i = 0; i < stories.length; i++) {
       shown[stories[i].getAttribute('data-title')] = true;
@@ -219,11 +246,7 @@
         if (row) { row.parentNode.removeChild(row); }
       }
     }
-    reads = mix('reads', shown);
-    for (i = 0; i < reads.length; i++) {
-      spot = docs[Math.floor(i / 2)] || word;
-      view.insertBefore(story(reads[i], 'pr' + i, 'article'), spot);
-    }
+    placeReads();
   };
   if (document.documentElement.className.indexOf('offline') >= 0) { document.write('<script src="mine.js"><\/script>'); }
 }());

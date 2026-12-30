@@ -22,8 +22,9 @@
 
 ## Articles in Inspo
 
-- The Creative Independent and Reasons to be Cheerful set the tone, with two pieces each.
-- One piece each comes from Escaping Flatland, Mostly Aesthetics, The Marginalian and Dear Somebody.
+- Four a day, chosen by `static/private.js`: one from The Creative Independent and one from Reasons to be Cheerful, the favourites and first in `feeds.json`, and one from two of the other four, which take turns.
+- Of a source, it takes the newest piece not shown before, then the one shown longest ago. The Kindle remembers this in `localStorage.reads`.
+- `count` is how many of a source's latest pieces the Kindle keeps: their text plus three more, their photos plus one more.
 - The mix should stay warm and curious, with some philosophy. Poetry Unbound and Raptitude were tried and removed.
 
 Checked and possible: Design Observer, Colossal, Noema, JSTOR Daily, Open Culture, Atlas Obscura, Tiny Buddha, Paris Review Daily.
@@ -44,14 +45,14 @@ These were checked in December 2026.
 
 ## Art and design works
 
-- `works.json` lists 30 works, with pictures in `works/`. `static/works.js` shows four a day, two of each kind, chosen by date.
+- `works.json` lists 30 works, with pictures in `works/`. `static/works.js` shows six a day, three of each kind, chosen by date, so all are seen in six days.
 - Only public domain or CC0 pictures, because the site is public. That rules out most design after about 1930.
 - Good sources: the Art Institute of Chicago (`api.artic.edu`) and the Cleveland Museum of Art (`openaccess-api.clevelandart.org`). Wikimedia Commons limits requests, so go slowly.
 - Each entry needs `kind` (Art or Design), `title`, `maker`, `year`, `place`, `why`, `image`, `credit`, `source` and `more`. Write `why` from the pages in `source` and `more`, not from memory.
 - The whole download is about 1.9 MB, so keep pictures small.
 ## Poems
 
-- `poems.json` lists 33 whole poems about life: 12 by Emily Dickinson, 21 by others. `static/works.js` shows two a day, one by Dickinson and one by someone else, chosen by date.
+- `poems.json` lists 33 whole poems about life: 12 by Emily Dickinson, 21 by others. `static/works.js` shows four a day, two by Dickinson and two by others, chosen by date.
 - Only texts first published before 1931, which are free to republish in the U.S. For Dickinson that means the early editions (1891, 1924), whose wording and punctuation differ from the later scholarly ones. Those are still under copyright.
 - Copy the text from an early edition, for example a proofread scan on Wikisource, never from memory or a poem website. `source` names the edition. Wikisource limits requests, so ask for many pages at once.
 - "The Lake Isle of Innisfree", "Leisure", "The Road Not Taken" and "Eternity" come from Wikisource pages without a scan beside them. Three slips in the copies were put right by hand: "traveled" in "The Road Not Taken", the full stop after "And not pick one" in "Afternoon on a Hill", and the comma after "none else" in "I Hear America Singing".
