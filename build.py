@@ -283,7 +283,7 @@ def build(config, load, out, now):
             + '<div class="doc" id="networks"><div class="head"><img src="wifi.png" alt=""><h1>Wi-Fi</h1></div></div>'
             + '<div class="doc" id="password"><div class="head"><h1 id="joining"></h1></div><p id="typed"></p><div id="board"></div></div>'
             + '<div class="doc" id="shelf"><div class="head"><img src="spot-1.png" alt=""><h1>Books</h1></div></div>'
-            + '<div class="doc" id="saved"></div><div class="doc fromnews" id="poet"></div>'
+            + '<div class="doc" id="saved"></div><div class="doc about" id="poet"></div>'
             + '<div class="doc" id="phone"><div class="head"><h1>Your phone</h1></div></div>')
     stamp = f"{now:%Y%m%d%H%M%S}"
     nav = "".join(f'<td class="{name}"><a id="tab-{name}" onclick="{action}">{label}</a></td>' for name, label, action in TABS)

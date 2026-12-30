@@ -36,7 +36,7 @@ td{vertical-align:top;padding:0}
 .word #mask{display:none}
 
 h1{font-size:2.1em;line-height:1.08;letter-spacing:-.02em;font-weight:normal;margin:0;padding:.5em 0 .3em}
-.fromnews h1{padding-top:.1em}
+.fromnews h1,.about h1{padding-top:.1em}
 h2{font-size:1.2em;line-height:1.25;font-weight:normal;margin:1.3em 0 .4em}
 h3{font-size:1em;margin:1.2em 0 .3em}
 p{margin:0 0 .85em}
@@ -76,9 +76,9 @@ blockquote{margin:0 0 .85em;padding-left:1em;border-left:2px solid #000}
 .offline .site{display:block}
 
 /* Words to read, in stories, articles and poems, are set in a serif like print. Everything around them keeps the page's own font. */
-.fromnews p,.fromnews blockquote,.article p,.article blockquote{font-family:Newsreader,Georgia,serif;font-size:1.08em}
+.fromnews p,.about p,.fromnews blockquote,.article p,.article blockquote{font-family:Newsreader,Georgia,serif;font-size:1.08em}
 .fromnews .from,.article .from{font-family:Familjen,Helvetica,sans-serif;font-size:.9em}
-.fromnews .date,.article .date,.work p{font-family:Familjen,Helvetica,sans-serif;font-size:1em}
+.fromnews .date,.about .date,.article .date,.work p{font-family:Familjen,Helvetica,sans-serif;font-size:1em}
 
 /* Photos in stories: photos.js shows one, with its caption, once the file is there. */
 .photo{display:none;margin:.3em 0 1.1em}

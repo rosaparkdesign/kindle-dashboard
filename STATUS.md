@@ -22,7 +22,7 @@ Last updated: 30 December 2026
 
 ## Not confirmed there yet
 
-- The pages about poets.
+- The pages about poets, after a fix: the page was deleted together with the news stories (class `fromnews`) whenever fetched news arrived, so tapping a name did nothing.
 - **Room for photos** now that the dictionary takes 2.8 MB: `lib.sh` fills the small partition down to 8 MB free, then uses the big one. It had 12 MB free before the dictionary arrived.
 - **How photos inside stories look**, and the serif of their text. Two Reasons to be Cheerful photos were unusable; the log now says why.
 - **Text size in the settings**, and that the Kindle still remembers it after a restart (`localStorage.text`).

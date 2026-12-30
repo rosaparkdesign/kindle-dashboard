@@ -47,7 +47,7 @@ Use a new or empty `/tmp/simulator` each time. The folder name `ink` is required
 There is no automated test suite. Before merging:
 
 - Build with the samples. The build stops if two scripts define the same `window` name.
-- Open the changed pages in a browser at 758x1024 and at 758x905 (the height when the Kindle's toolbar shows). Look for cut text and script errors. Outside the Kindle, a missing `mine.js` is normal.
+- Open the changed pages in a browser at 758x1024 and at 758x905 (the height when the Kindle's toolbar shows). Look for cut text and script errors. Outside the Kindle, a missing `mine.js` is normal. The Kindle always has one, and `placePrivate` and `pick.js` then remove and replace every `.fromnews` page, so also try the page with a `mine.js` such as `gotPage("address of a story","<p>long text</p>");`.
 - For shell scripts: `for f in kindle/daily/*.sh; do sh -n "$f"; done`.
 - After pushing `main`, check that the "Publish dashboard" action succeeded. If it failed, use "Re-run jobs" in the Actions tab.
 
