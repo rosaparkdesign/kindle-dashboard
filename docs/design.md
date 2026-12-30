@@ -11,7 +11,7 @@ Choices already made, mostly by trying them on the Kindle. Changing one is fine 
 
 ## Plain controls
 
-- The bottom bar is text only: News, Inspo, Games, Books. The current tab is black, the others grey. No boxes, fills or icons.
+- The bottom bar is text only: Inspo, News, Games, Books. The current tab is black, the others grey. No boxes, fills or icons.
 - No arrows, page numbers, previews of the next article or separator lines. Two exceptions: thin lines between stories on the News page, and a back chevron on pages opened from another page.
 - Every screen has 44 px of room at the top.
 

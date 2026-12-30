@@ -163,7 +163,7 @@ def e(text):
     return html.escape(text, quote=True)
 
 
-TABS = (("news", "News", "return go('news')"), ("reads", "Inspo", "return go('reads')"),
+TABS = (("reads", "Inspo", "return go('reads')"), ("news", "News", "return go('news')"),
         ("word", "Games", "return go('games')"), ("books", "Books", "return goBooks()"))
 GAMES = (("word", "Five letters"), ("pairs", "Memory pairs"), ("mines", "Minesweeper"))
 
