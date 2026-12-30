@@ -165,6 +165,7 @@ def e(text):
 
 TABS = (("reads", "Inspo", "return go('reads')"), ("news", "News", "return go('news')"),
         ("word", "Games", "return go('games')"), ("books", "Books", "return goBooks()"))
+PART = 60  # museum works in one file
 GAMES = (("word", "Five letters"), ("pairs", "Memory pairs"), ("mines", "Minesweeper"))
 
 
@@ -268,7 +269,6 @@ def build(config, load, out, now):
     docs = (home + '<div class="doc" id="news"><h1 id="today"></h1><a id="renew" onclick="return renew()"><span></span><img src="renew.png" alt="Look for newer stories"></a>' + "".join(row(i, f"n{n}") for n, i in enumerate(news)) + "</div>"
             + "".join(story(i, f"n{n}", "fromnews") for n, i in enumerate(news))
             + "".join(story(i, f"r{n}", "article") for n, i in enumerate(reads))
-            + "".join(f'<div class="doc article {name}"></div>' for name in ('work" id="w0', 'poem" id="v0', 'work" id="w1', 'work" id="w2', 'poem" id="v1', 'work" id="w3', 'work" id="w4', 'poem" id="v2', 'work" id="w5', 'poem" id="v3'))  # works.js fills these, new ones each day; private.js puts the articles between them
             + f'<div class="doc" id="word">{game}</div>'
             + '<div class="doc play" id="pairs"><p class="note"></p><table class="board"></table><p class="keys"></p></div>'
             + '<div class="doc play" id="mines"><p class="note"></p><table class="board"></table><p class="keys"></p></div>'
@@ -287,10 +287,10 @@ def build(config, load, out, now):
           '<a id="gear" onclick="return go(\'settings\')"><img src="dots.png" alt="Settings"></a>'
           f'<div id="view">{docs}</div><div id="mask"></div>'
           f'<div id="bar"><table><tr>{nav}</tr></table></div>'
-          '<script src="facts.js"></script><script src="works.js"></script><script src="news.js"></script><script src="pick.js"></script><script src="private.js"></script><script>placePrivate()</script>'
+          '<script src="facts.js"></script><script src="poems.js"></script><script src="stock.js"></script><script src="works.js"></script><script src="news.js"></script><script src="pick.js"></script><script src="private.js"></script><script>placePrivate()</script>'
           '<script src="words.js"></script><script src="game.js"></script><script src="pairs.js"></script><script src="mines.js"></script><script src="home.js"></script><script src="photos.js"></script>'
           + ('<script src="device.js"></script>' if (ROOT / "static/device.js").exists() else "") +
-          '<script src="settings.js"></script><script src="wifi.js"></script><script src="books.js"></script><script src="front.js"></script><script src="app.js"></script>'
+          '<script src="settings.js"></script><script src="wifi.js"></script><script src="books.js"></script><script src="front.js"></script><script src="stream.js"></script><script src="app.js"></script>'
           f'<script>watchStamp("{stamp}")</script></body></html>')
     # The Kindle checks for this file before it accepts an update.
     write("word.html", '<!DOCTYPE html><title>Moved</title><script>location.replace("index.html")</script>')
@@ -316,7 +316,15 @@ def build(config, load, out, now):
 
     # The greeting uses this offset, since the Kindle's own time zone may be wrong.
     facts = [[f["picture"], f["fact"]] for f in json.loads((ROOT / "facts.json").read_text(encoding="utf-8"))]
-    write("facts.js", f"var FACTS={json.dumps(facts)};var WORKS={json.dumps([{x: w[x] for x in w if x not in ('source', 'more')} for w in works])};var POEMS={json.dumps([{x: p[x] for x in ('title', 'poet', 'dates', 'text')} for p in poems])};var ZONE={int(now.utcoffset().total_seconds() // 60)};")
+    write("facts.js", f"var FACTS={json.dumps(facts)};var WORKS={json.dumps([{x: w[x] for x in w if x not in ('source', 'more')} for w in works])};var ZONE={int(now.utcoffset().total_seconds() // 60)};")
+
+    # Inspo's stream. The museum works come in parts, loaded when their turn comes; the pictures are fetched by the Kindle.
+    write("poems.js", f"var POEMS={json.dumps([{x: p[x] for x in ('title', 'poet', 'dates', 'text')} for p in poems])};")
+    stock = json.loads((ROOT / "catalogue.json").read_text(encoding="utf-8"))
+    for kind, some in stock.items():
+        for start in range(0, len(some), PART):
+            write(f"stock-{kind.lower()}-{start // PART}.js", f"gotStock({json.dumps(kind)},{start},{json.dumps(some[start:start + PART])});")
+    write("stock.js", f"var STOCK={json.dumps({'part': PART, **{kind: len(some) for kind, some in stock.items()}})};")
 
     guesses = set((ROOT / "guesses.txt").read_text().split())
     answers = sorted(set(w for w in (ROOT / "answers.txt").read_text().split() if len(w) == 5) & guesses)

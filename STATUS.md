@@ -23,13 +23,13 @@ Last updated: 30 December 2026
 - **Photos inside stories**, and the serif of their text. Look for "photos in stories", "no usable photo" and "no room for photos". Those from Substack and The Marginalian were never tested anywhere.
 - **Text size in the settings**, and that the Kindle still remembers it after a restart (`localStorage.text`).
 - Finding and joining a network on our own Wi-Fi page ("looked for networks", "joined after").
-- Typing in the word game after a fix, and the art works and poems in Inspo.
-- **Inspo's new mix** (six works, four poems, four articles) and its change at midnight, and News from three sources only.
+- Typing in the word game after a fix.
+- **Inspo as an endless stream**, and News from three sources only. Museum pictures need `lib.sh` and `serve.sh` from this version copied over USB; until then the 30 works in `works.json` take turns.
 - The sleep pictures: the log says they are in place, but nobody has said they saw one.
 
 ## Known problems
 
-- GitHub's hourly rebuild rarely runs. News doesn't depend on it, because the Kindle reads the feeds itself. New art works and poems appear without a rebuild too.
+- GitHub's hourly rebuild rarely runs. News doesn't depend on it, because the Kindle reads the feeds itself. Inspo's stream doesn't need a rebuild either.
 
 ## Ideas not started
 
@@ -39,4 +39,4 @@ Last updated: 30 December 2026
 
 Add a line with your branch when you start something large, and remove it when it is merged.
 
-- Art pictures fetched ahead for an endless Inspo: `works-photos` (scripts, needs a USB copy of `lib.sh` and `serve.sh`) and `endless` (pages).
+- Nothing listed.

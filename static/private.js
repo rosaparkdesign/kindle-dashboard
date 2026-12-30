@@ -7,8 +7,8 @@
   var KEEP = { p: 'p', li: 'p', blockquote: 'blockquote', h1: 'h2', h2: 'h2', h3: 'h3', h4: 'h3' };
   var SKIP = 'script|style|aside|figure|figcaption|iframe|table|form|noscript|svg|button';
   var BUTTONS = /^(subscribe( now)?|share|support|leave a comment|give a gift subscription|get more from .*|thanks for reading.*|(watch|read more|listen|more|related): .*|the post .* appeared first on .*|join the reasons to be cheerful community .*|join cancel anytime|weighed down by negative news\?|wait, you.re not a member yet\?|enter your email below .*|or click here to choose exactly .*|\[contact-form.*|(subscribe to|sign up for) our .*newsletter.*|grow your mind|independent journalism has never mattered more.*|(your|every|make a) (gift|donation) .*(doubled|matched|support).*)$/i;
-  var READS = 4, PLACES = ['w2', 'w4', 'w5', 'word'], SPOTS = 7; /* articles a day, and what each comes before */
-  var found = [], pages = {}, shown = {}, placed;
+  var SPOTS = 7;
+  var found = [], pages = {}, shown = {};
 
   function decode(text) {
     return text.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, function (all, code) {
@@ -80,7 +80,7 @@
     flush();
     return out;
   }
-  /* The articles in a feed. Taking one apart is slow on the Kindle, so whole() does that only for those of the day. */
+  /* The articles in a feed. Taking one apart is slow on the Kindle, so whole() does that only when one is about to be shown. */
   function read(source, xml) {
     var chunks = xml.split(/<(?:item|entry)(?:\s[^>]*)?>/).slice(1), items = [], i, when, date;
     for (i = 0; i < chunks.length; i++) {
@@ -153,41 +153,26 @@
     doc.appendChild(end);
     return doc;
   }
-  /* The day's articles: one from each of the first two sources in feeds.json, every day, and one from two of the others, which take turns.
-     Of a source, the newest piece not shown before, or else the one shown longest ago. The Kindle remembers which day it showed each. */
-  function choose(day) {
-    var others = found.slice(2), order = found.slice(0, 2), seen = {}, kept = {}, out = [], i, j, k, title, one, best;
-    function when(item) { return seen.hasOwnProperty(item.title) ? seen[item.title] === day ? -1 : seen[item.title] : 0; }
-    try { seen = JSON.parse(localStorage.reads) || {}; } catch (e) { /* nothing remembered yet */ }
-    for (i = 0; i < others.length; i++) { order.push(others[(day * 2 + i) % others.length]); }
-    for (i = 0; i < order.length && out.length < READS; i++) {
-      for (best = null, k = 0; k < order[i].items.length && !best; k++) {
-        for (one = null, j = 0; j < order[i].items.length; j++) {
-          if (!order[i].items[j].tried && (!one || when(order[i].items[j]) < when(one))) { one = order[i].items[j]; }
-        }
-        if (!one) { break; }
-        if (!shown.hasOwnProperty(one.title) && whole(one)) { best = one; } else { one.tried = true; }
+  /* An article for the stream (stream.js). Every other one comes from the first two sources in feeds.json, the rest from the others, in turn.
+     Of a source, the newest piece that isn't in seen. Null when every piece has been read. With a title, that very piece. */
+  window.takeRead = function (turn, seen, title) {
+    var half = Math.floor(turn / 2), others = found.length - 2, order = [], i, j, item, doc, spot;
+    if (turn % 2 === 0 || others < 1) { order.push(half % 2, (half + 1) % 2); }
+    for (i = 0; i < others; i++) { order.push(2 + (half + i) % others); }
+    order.push(0, 1);
+    for (i = 0; i < order.length; i++) {
+      for (j = 0; found[order[i]] && j < found[order[i]].items.length; j++) {
+        item = found[order[i]].items[j];
+        if (title ? item.title !== title : seen.hasOwnProperty(item.title) || shown.hasOwnProperty(item.title)) { continue; }
+        if (!whole(item)) { continue; }
+        doc = story(item, '', 'article read');
+        spot = make('img', 'spot'); /* a small drawing */
+        spot.src = 'spot-' + turn % SPOTS + '.png';
+        doc.insertBefore(spot, doc.querySelector('h1')); /* beside the source */
+        return doc;
       }
-      if (best) { out.push(best); seen[best.title] = day; }
     }
-    for (title in seen) { if (seen.hasOwnProperty(title) && day - seen[title] < 90) { kept[title] = seen[title]; } }
-    try { localStorage.reads = JSON.stringify(kept); } catch (e2) { /* then it starts with the newest again */ }
-    return out.length > 2 ? [out[0], out[2], out[1]].concat(out.slice(3)) : out;
-  }
-  /* Between the works and poems (build.py has their order). Called again when a new day begins. */
-  window.placeReads = function () {
-    var view = document.getElementById('view'), day = dayNumber(), old, reads, i, doc, spot;
-    if (day === placed || !found.length) { return; }
-    placed = day;
-    for (old = all(view, 'read'), i = 0; i < old.length; i++) { view.removeChild(old[i]); }
-    for (reads = choose(day), i = 0; i < reads.length; i++) {
-      doc = story(reads[i], 'pr' + day + '-' + i, 'article read');
-      /* A small drawing opens each, a different set each day. */
-      spot = make('img', 'spot');
-      spot.src = 'spot-' + ((i + day) % SPOTS) + '.png';
-      doc.insertBefore(spot, doc.querySelector('h1')); /* beside the source */
-      view.insertBefore(doc, document.getElementById(PLACES[i]));
-    }
+    return null;
   };
   function all(parent, className) {
     var out = [], node;
@@ -231,7 +216,7 @@
     addBlocks(doc, lead(row, body), all(doc, 'end')[0]);
     return true;
   }
-  /* Put the full stories in the place of the summaries, and the day's articles in Inspo. */
+  /* Put the full stories in the place of the summaries. */
   window.placePrivate = function () {
     var view = document.getElementById('view'), stories, rows, fetched = false, i, j, row;
     placeChoice();
@@ -246,7 +231,6 @@
         if (row) { row.parentNode.removeChild(row); }
       }
     }
-    placeReads();
   };
   if (document.documentElement.className.indexOf('offline') >= 0) { document.write('<script src="mine.js"><\/script>'); }
 }());

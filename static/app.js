@@ -53,20 +53,15 @@
     frame.style.height = frame.style.lineHeight = room + 'px';
     picture.style.maxHeight = room + 'px';
   }
-  function beside(by) {
-    var node = el(article), all = [], i;
-    for (node = view.firstChild; node; node = node.nextSibling) { if ((' ' + node.className + ' ').indexOf(' article ') > 0) { all.push(node); } }
-    for (i = 0; i < all.length; i++) { if (all[i].id === article) { return all[(i + by + all.length) % all.length]; } }
-  }
   window.go = function (name) {
     var again, tab;
-    if (name === 'reads') { name = el(article) ? article : document.querySelector('.article').id; } /* yesterday's articles are gone */
+    if (name === 'reads') { name = article; }
     if (!el(name)) { return false; }
     again = doc && doc.id === name;
     if (doc) { pages[doc.id] = page; places[doc.id] = place(); doc.style.display = 'none'; }
     doc = el(name);
     tab = doc.className.indexOf('article') > 0 ? 'reads' : GAMES[name] ? 'word' : name === 'home' ? name : SHEETS[name] ? 'settings' : name === 'shelf' ? 'books' : 'news';
-    if (tab === 'reads') { article = name; }
+    if (tab === 'reads') { article = name; sawPiece(name); }
     document.body.className = doc.className.indexOf('fromnews') > 0 ? 'story' : tab;
     /* Pages that open from another one get a way back to it. */
     parent = document.body.className === 'story' ? 'news' : tab === 'settings' ? SHEETS[name] : tab === 'word' && name !== 'games' ? 'games' : '';
@@ -141,9 +136,10 @@
     else if (by > 0 && document.body.className === 'reads') { follow(1); } /* finished this one */
     return false;
   };
-  /* The next article, or the one before; after the last comes the first. */
+  /* The next piece in Inspo, which never ends, or the one before. */
   window.follow = function (by) {
-    var name = beside(by).id;
+    var name = nextPiece(article, by);
+    if (!name) { return false; }
     pages[name] = 0;
     return go(name);
   };
@@ -231,7 +227,7 @@
     spacer = document.createElement('div');
     view.appendChild(spacer);
     for (rows = el('news').querySelectorAll('.item'), i = STORIES; i < rows.length; i++) { el('news').removeChild(rows[i]); } /* one front page */
-    article = (document.querySelector('.article') || el('news')).id;
+    article = startStream();
     try { if (localStorage.reopen === 'news') { first = 'news'; } localStorage.removeItem('reopen'); } catch (e) { /* no matter */ }
     go(first);
     startPicking();

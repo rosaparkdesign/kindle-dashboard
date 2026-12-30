@@ -22,8 +22,8 @@
 
 ## Articles in Inspo
 
-- Four a day, chosen by `static/private.js`: one from The Creative Independent and one from Reasons to be Cheerful, the favourites and first in `feeds.json`, and one from two of the other four, which take turns.
-- Of a source, it takes the newest piece not shown before, then the one shown longest ago. The Kindle remembers this in `localStorage.reads`.
+- In the stream, every other article comes from The Creative Independent or Reasons to be Cheerful, the favourites and first in `feeds.json`. The rest come from the other four, in turn.
+- Of a source, it takes the newest piece not read yet. When everything has been read, the stream goes on without articles until a new one arrives.
 - `count` is how many of a source's latest pieces the Kindle keeps: their text plus three more, their photos plus one more.
 - The mix should stay warm and curious, with some philosophy. Poetry Unbound and Raptitude were tried and removed.
 
@@ -45,14 +45,16 @@ These were checked in December 2026.
 
 ## Art and design works
 
-- `works.json` lists 30 works, with pictures in `works/`. `static/works.js` shows six a day, three of each kind, chosen by date, so all are seen in six days.
-- Only public domain or CC0 pictures, because the site is public. That rules out most design after about 1930.
-- Good sources: the Art Institute of Chicago (`api.artic.edu`) and the Cleveland Museum of Art (`openaccess-api.clevelandart.org`). Wikimedia Commons limits requests, so go slowly.
-- Each entry needs `kind` (Art or Design), `title`, `maker`, `year`, `place`, `why`, `image`, `credit`, `source` and `more`. Write `why` from the pages in `source` and `more`, not from memory.
-- The whole download is about 1.9 MB, so keep pictures small.
+- `catalogue.json` holds 1,100 works, art and design, from the open collections of the Art Institute of Chicago and the Cleveland Museum of Art. `museums/make.py` makes it. All are in the public domain, and the words are the museums' own, only cut after a whole sentence. Never rewrite them.
+- Chicago's descriptions are CC BY 4.0, so its name and "words CC BY 4.0" stay on the page. Everything from Cleveland is CC0.
+- The site holds only the words and the picture's address. The Kindle fetches the pictures a few swipes ahead (`works` in `serve.sh`). Don't load them from the page: Chicago's server doesn't allow that.
+- The Kindle remembers its place in the list, so add new works at the end.
+- `works.json` lists 30 works chosen by hand, with pictures in `works/`. They fill in when no museum picture has arrived. Write their `why` from the pages in `source` and `more`, not from memory.
+- Other museums looked at: the V&A (strong on design; its terms allow private, non-commercial use, small pictures, and four weeks of keeping), Cooper Hewitt and the Smithsonian (both need a key), the Met (pictures but no descriptions). Internet Archive copies of museum pictures came without descriptions in a check of 141,000 from the Met.
+
 ## Poems
 
-- `poems.json` lists 33 whole poems about life: 12 by Emily Dickinson, 21 by others. `static/works.js` shows four a day, two by Dickinson and two by others, chosen by date.
+- `poems.json` lists 282 whole poems: 181 by Emily Dickinson, 101 by others, mostly Sara Teasdale, Robert Frost, Langston Hughes and Edna St. Vincent Millay. `static/stream.js` shows them in turn, one by Dickinson and one by someone else.
 - Only texts first published before 1931, which are free to republish in the U.S. For Dickinson that means the early editions (1891, 1924), whose wording and punctuation differ from the later scholarly ones. Those are still under copyright.
 - Copy the text from an early edition, for example a proofread scan on Wikisource, never from memory or a poem website. `source` names the edition. Wikisource limits requests, so ask for many pages at once.
 - "The Lake Isle of Innisfree", "Leisure", "The Road Not Taken" and "Eternity" come from Wikisource pages without a scan beside them. Three slips in the copies were put right by hand: "traveled" in "The Road Not Taken", the full stop after "And not pick one" in "Afternoon on a Hill", and the comma after "none else" in "I Hear America Singing".
