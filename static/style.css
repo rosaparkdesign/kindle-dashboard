@@ -134,14 +134,16 @@ blockquote{margin:0 0 .85em;padding-left:1em;border-left:2px solid #000}
 #phone .channel{font-size:1.35em;margin:.8em 0}
 #phone .try{display:block;height:100px;line-height:100px;font-size:1.15em;cursor:pointer}
 
-/* Settings: three dots at the top right of the home page, and a page of large rows. settings.js sets their height. */
+/* Settings: behind the three dots at the top right of the home page, a page of large rows. settings.js sets their height. */
 #gear{display:none;position:absolute;top:0;right:0;width:120px;height:100px;cursor:pointer;z-index:1}
 #gear img{position:absolute;top:44px;right:1.3em}
 .home #gear.on{display:block}
-/* Beside them, the way to everything saved. */
-#all{display:none;position:absolute;top:0;right:120px;width:92px;height:100px;cursor:pointer;z-index:1}
-#all img{display:block;margin:43px 0 0 24px}
-.home #all.on{display:block}
+/* The menu they open. app.js shows it. */
+#more{display:none;position:absolute;top:100px;right:1.3em;width:206px;padding:4px 0;background:#fff;border:3px solid #000;outline:9px solid #fff;z-index:2}
+#more.on{display:block}
+#more a{display:block;height:88px;line-height:88px;padding:0 28px;font-size:1.15em;cursor:pointer}
+#more #all{display:none}
+#more #all.on{display:block}
 .set{overflow:hidden;font-size:1.15em}
 .set b{float:left;font-weight:normal}
 .set a{display:block;height:100%;cursor:pointer}

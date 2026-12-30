@@ -17,12 +17,12 @@ Choices already made, mostly by trying them on the Kindle. Changing one is fine 
 
 ## Pages
 
-- **Home:** a greeting for the time of day, one fact and one drawing, centred. A tap brings a new fact. Three dots at the top right open the settings.
+- **Home:** a greeting for the time of day, one fact and one drawing, centred. A tap brings a new fact. Three dots at the top right open a small menu: Saved and Settings. A tap elsewhere closes it.
 - **News:** a strict, filled newspaper grid with the date as its title, photos where available, and a refresh button. One screen, seven stories, one per topic. Each opens the **full article**, never a summary.
 - **Photos in stories:** full width and grey, at most 540 px tall, with a small caption that keeps the photographer's name. News puts the front page's photo first, unless the story has it already. A photo that isn't there leaves no gap. No ads, and no appeals for gifts or newsletters: `BUTTONS` in `static/private.js` lists the ones to leave out.
 - **Inspo:** a stream that never ends. Of every 14 pieces, six are art or design, four poems and four articles, never two articles or two poems together. Nothing comes back until everything of its kind has been seen. It opens on the piece last reached. A poem has the word "Poem" at the top left, then title, poet and dates; a line that has to wrap is indented, and two poems never follow each other. The source sits at the top left, above the title. A work shows its picture in the middle, then title, maker, year, place and why it matters.
 - **Beside the source, in Inspo:** a heart at the top right keeps the piece, a second tap lets it go. A work also has a share icon, which sends it to the phone and turns into a tick. Only icons here: the owner found words in this row too much, so there are none unless sending failed. The row stays on every page of an article.
-- **Saved:** opens from the heart beside the three dots on the home page. A wall of squares, three in a row, newest first: art as its picture, poems and articles as their title. A saved piece is a full copy, so it opens without Wi-Fi. Emptying the heart there takes effect on leaving, so a slip can be undone.
+- **Saved:** opens from the menu behind the three dots on the home page. A wall of squares, three in a row, newest first: art as its picture, poems and articles as their title. A saved piece is a full copy, so it opens without Wi-Fi. Emptying the heart there takes effect on leaving, so a slip can be undone.
 - **Your phone** (in the settings): how to get links on a phone, with a test. The first tap on the share icon leads there.
 - **Games:** five-letter word, memory pairs, Minesweeper. An unfinished game is kept; a finished one gives way to a new one. The button for another word is called "Another". Never show the words "practice word".
 - **Settings:** each row shows its present value on the right. Text size has four steps, from Small to Extra large; it changes every page except the News grid, and is remembered.
@@ -33,7 +33,7 @@ Choices already made, mostly by trying them on the Kindle. Changing one is fine 
 
 ## Gestures
 
-- A tap on the top 72 px goes home from anywhere, so put nothing else to tap there. Only the back chevron, the three dots and the heart beside them, a piece's share icon and heart, and News's refresh button are exceptions.
+- A tap on the top 72 px goes home from anywhere, so put nothing else to tap there. Only the back chevron, the three dots and their menu, a piece's share icon and heart, and News's refresh button are exceptions.
 - In an article, tap the right side to turn the page and the left side to go back.
 - In Inspo, swipe up or tap the bottom quarter for the next piece.
 - Kindle apps get no touch or drag events. Swipes arrive through `kindle.gestures.onswipe`, which `kindle/daily/config.xml` turns on.

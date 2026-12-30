@@ -59,6 +59,7 @@
     var again, tab;
     if (name === 'reads') { name = article; }
     if (!el(name)) { return false; }
+    el('more').className = '';
     again = doc && doc.id === name;
     if (name === 'poet' && doc && !again) { INSPO.poet = doc.id === 'kept' ? 'kept' : 'reads'; }
     if (doc) { pages[doc.id] = page; places[doc.id] = place(); doc.style.display = 'none'; }
@@ -138,6 +139,8 @@
   window.reading = function () { return page === 0 ? doc.id : ''; };
   /* Pages with something to read, where a word can be looked up (define.js). */
   window.canDefine = function () { return /^(reads|story)$/.test(document.body.className) && doc.id !== 'saved'; };
+  /* The menu behind the three dots on the home page. */
+  window.more = function () { el('more').className = el('more').className ? '' : 'on'; return false; };
   window.back = function () { return go(parent || 'home'); };
   window.turn = function (by) {
     var to = Math.max(0, Math.min(starts.length - 1, page + by));
@@ -174,9 +177,11 @@
   }
   function listen() {
     var x, y;
-    /* First of all: the top edge leads home from anywhere. Only the back arrow, the three dots and the heart beside them, a piece's own heart and share, a word's meaning and News's refresh button keep their own taps. */
+    /* First of all: the top edge leads home from anywhere. Only the back arrow, the three dots and their menu, a piece's own heart and share, a word's meaning and News's refresh button keep their own taps. */
     document.addEventListener('click', function (e) {
-      if (e.clientY >= EDGE || now() - swiped < 600 || el('top').contains(e.target) || el('gear').contains(e.target) || el('all').contains(e.target) || el('own').contains(e.target) || el('meaning').contains(e.target) || el('renew').contains(e.target)) { return; }
+      /* A tap anywhere else closes the menu, and does nothing more. */
+      if (el('more').className && !el('more').contains(e.target) && !el('gear').contains(e.target)) { el('more').className = ''; e.preventDefault(); e.stopPropagation(); return; }
+      if (e.clientY >= EDGE || now() - swiped < 600 || el('top').contains(e.target) || el('gear').contains(e.target) || el('more').contains(e.target) || el('own').contains(e.target) || el('meaning').contains(e.target) || el('renew').contains(e.target)) { return; }
       e.preventDefault();
       e.stopPropagation();
       if (doc.id !== 'home') { go('home'); }
