@@ -36,4 +36,4 @@ Last updated: 29 December 2026
 
 Add a line with your branch when you start something large, and remove it when it is merged.
 
-- Nothing listed.
+- Photos inside stories: branch `story-photos`. Needs a USB copy of `lib.sh` and `serve.sh`; the pages can be merged before it.
