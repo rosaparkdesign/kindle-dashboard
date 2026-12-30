@@ -16,7 +16,7 @@ Read `STATUS.md` before you start. Then read what the task touches:
 1. **A push to `main` reaches the shared Kindle.** GitHub Actions publishes the site, and the Kindle downloads it over Wi-Fi when it next updates. There is no separate release step.
 2. **Files under `kindle/` don't travel that way.** They need a USB copy by whoever has the Kindle, then a restart. Merging them changes nothing on the device. Pages on `main` must keep working with the scripts now on the Kindle, so copy the scripts first and merge the pages that need them after.
 3. **This repository and its site are public.** Never commit:
-   - keys or passwords. The Guardian key lives only in a file on the Kindle.
+   - keys or passwords. The Guardian key and the name of the phone's ntfy channel live only in files on the Kindle.
    - the Kindle's serial number or MAC address, its log, or photos of its Device Info screen.
    - the full text of articles, `mine.js`, or a simulator built with `simulator/private.sh`. Those are for the Kindle's owners only.
    - personal details about either person.
@@ -61,4 +61,4 @@ In a cloud session, the feed sites may be blocked by the network settings. Use t
 - Feeds are untrusted: show them only as text.
 - `static/pick.js` repeats the rules of `curate.py`. Change both together.
 - Scripts in `kindle/daily` run in the Kindle's old busybox `sh`: no bash features.
-- `kindle/daily/helper` and `kindle/daily/fullscreen` are compiled from the C files. After changing those, run the `build.sh` beside them and commit both.
+- `kindle/daily/helper`, `kindle/daily/fullscreen` and `kindle/daily/picture` are compiled from the C files. After changing those, run the `build.sh` beside them and commit both.

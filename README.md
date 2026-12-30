@@ -42,7 +42,9 @@ The app hides the Kindle's toolbar with a small program, `kindle/fullscreen/full
 
 News comes from the feeds in `private.txt`, which the Kindle reads itself; the page then chooses the stories, and `serve.sh` fetches them and their photos. The site is downloaded only when it has changed.
 
-While the Kindle sleeps it shows `static/sleep-*.png`. They are laid over its own pictures, which stay as they were. To get those back, make an empty file named `KINDLE_SLEEP` in `daily/` and restart.
+While the Kindle sleeps it shows `static/sleep-*.png`. They are laid over its own pictures, which stay as they were. To get those back, make an empty file named `KINDLE_SLEEP` in `daily/` and restart. The settings can show saved art instead, which `kindle/picture/picture.c` turns into sleep pictures.
+
+The heart in Inspo keeps a full copy of a piece in `daily/saved/` on the Kindle, and "To my phone" sends a link through [ntfy.sh](https://ntfy.sh). `static/keep.js` does both. What is saved and the name in `daily/phone.txt` are private and never belong here.
 
 `daily/log.txt` records what happened.
 
