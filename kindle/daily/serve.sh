@@ -79,9 +79,10 @@ case "$1" in
 			printf 'if(window.gotChoice){gotChoice(%s)}\n' "$data" > "$PICKED/choice.new"
 			for part in pages.txt photos.txt choice.js; do mv "$PICKED/${part%.*}.new" "$PICKED/$part"; done
 			log "the page chose $(wc -l < "$PICKED/pages.txt") stories and $(wc -l < "$PICKED/photos.txt") photos"
-			fetch_private "$TARGET/private.txt" "" ""
+			fetch_private "$TARGET/private.txt" "" "" "$TARGET/hosts.txt"
 			echo ok > $RESULT
 			rmdir /tmp/daily.lock
+			inner_photos
 		) < /dev/null > /dev/null 2>&1 &
 		echo '"ok"'
 		;;

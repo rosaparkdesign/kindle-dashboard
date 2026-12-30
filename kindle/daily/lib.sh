@@ -120,10 +120,72 @@ EOF
 # $1 lists them, one "kind|name|count|address" a line. static/private.js reads the result, mine.js.
 PRIVATE_DIR="$HOME_DIR/private"
 PRIVATE_FRESH_FOR=10800
-js_text() { # Make a feed safe inside a JavaScript string, and leave out attributes, which are most of its size. $1: stories wanted.
+js_text() { # Make a feed safe inside a JavaScript string, and leave out attributes, which are most of its size. $1: stories wanted, $2 and $3: see with_photos.
 	tr '\n\r\t' '   ' | tr -d '\000-\010\013\014\016-\037' | sed -e 's/<\/item>/&\n/g' -e 's/<\/entry>/&\n/g' | head -n $(($1 + 3)) |
-		sed -e 's/<\([a-zA-Z][a-zA-Z0-9]*\) [^<>]*>/<\1>/g' | js_escape
+		with_photos "$2" "$3" $(($1 + 1)) | sed -e 's/<\([a-zA-Z][a-zA-Z0-9]*\) [^<>]*>/<\1>/g' | js_escape
 }
+# Photos inside a story become <photo>file original-name</photo>, and the addresses go to $2 as "file|address" lines, for inner_photos.
+# $1 lists where pictures may come from, one start of an address a line. Anything else (ads, banners, logos, counters) is left out,
+# and without that list there are no photos. A line of input is a story; only the first $3 lines get photos, four each.
+with_photos() {
+	[ -s "$1" ] || { : > "$2"; cat; return; }
+	: > "$2"
+	LC_ALL=C awk -v hosts="$1" -v list="$2" -v most="$3" '
+		BEGIN {
+			while ((getline line < hosts) > 0) if (line ~ /^https:\/\/[^\/]+\//) allowed[++many] = line
+			for (i = 1; i < 256; i++) code[sprintf("%c", i)] = i
+		}
+		function value(tag, name) {
+			if (!match(tag, "[ ]" name "=\"[^\"]*\"")) return ""
+			tag = substr(tag, RSTART + length(name) + 3, RLENGTH - length(name) - 4)
+			gsub(/&#0?38;|&amp;/, "\\&", tag)
+			return tag
+		}
+		function fits(address,   i) {
+			for (i = 1; i <= many; i++) if (index(address, allowed[i]) == 1) return 1
+			return 0
+		}
+		function photo(tag,   address, set, one, wide, best, name, a, b, i, c, low) {
+			address = value(tag, "src")
+			wide = value(tag, "width") + 0
+			if (!fits(address) || address ~ /[|"\\<>]/ || (wide && wide < 250)) return ""
+			low = tolower(address " " value(tag, "class"))
+			if (low ~ /[-_\/ ](ads?|adverts?|advertisement|banner|logo|icon|avatar|badge|button|promo|sponsor|sponsored|pixel|cover)([-_.\/ 0-9]|$)/) return ""
+			# Of the sizes on offer, the smallest that fills the screen.
+			set = value(tag, "srcset")
+			best = 0
+			while (match(set, /https:[^ ]* [0-9]+w/)) {
+				one = substr(set, RSTART, RLENGTH - 1)
+				set = substr(set, RSTART + RLENGTH)
+				wide = one; sub(/^.* /, "", wide); wide += 0
+				sub(/ [0-9]+$/, "", one)
+				if (wide >= 700 && (!best || wide < best) && fits(one)) { best = wide; address = one }
+			}
+			if (!best && address !~ /\?/) {
+				if (address ~ /^https:\/\/(grist|kffhealthnews|stateline)\.org\//) address = address "?w=1024&quality=75"
+				if (address ~ /^https:\/\/i[0-9]\.wp\.com\//) address = address "?w=760"
+			}
+			a = 7; b = 11
+			for (i = 1; i <= length(address); i++) { c = code[substr(address, i, 1)]; a = (a * 31 + c) % 16777213; b = (b * 37 + c) % 16777199 }
+			name = address; sub(/\?.*$/, "", name); gsub(/%2F/, "/", name); sub(/^.*\//, "", name); sub(/\.[a-zA-Z]+$/, "", name)
+			sub(/-[0-9]+x[0-9]+(-[0-9])?$/, "", name); gsub(/[^A-Za-z0-9_-]/, "", name)
+			one = sprintf("photo-i%06x%06x.jpg", a, b)
+			print one "|" address > list
+			return "<photo>" one " " substr(name, 1, 80) "</photo>"
+		}
+		{
+			out = ""; left = $0; found = 0
+			while (NR <= most && found < 4 && match(left, /<img [^<>]*>/)) {
+				tag = substr(left, RSTART, RLENGTH)
+				out = out substr(left, 1, RSTART - 1)
+				left = substr(left, RSTART + RLENGTH)
+				tag = photo(tag)
+				if (tag != "" && !index(out, tag)) { out = out tag; found++ }
+			}
+			print out left
+		}'
+}
+
 # The same for a news feed, of which the page needs no article text, only headlines, summaries and pictures.
 # Picture addresses become <photo>address</photo>. Of the article, the first picture stays, with its caption for the credit.
 news_text() {
@@ -161,6 +223,7 @@ js_escape() {
 fetch_pages() {
 	mkdir -p "$PRIVATE_DIR/pages"
 	kept=" "
+	hosts="$2"
 	slot='{guardian-key}' # in a variable, because old shells can stumble over a brace inside ${}
 	while IFS='|' read -r name address begin end; do
 		case "$address" in https://*) ;; *) continue ;; esac
@@ -177,7 +240,7 @@ fetch_pages() {
 			real="${address%%$slot*}$key${address#*$slot}"
 			[ -f "$saved" ] && [ $(($(date +%s) - $(date -r "$saved" +%s))) -ge 86400 ] && rm -f "$PRIVATE_DIR/pages/$file"
 		;; esac
-		if [ ! -s "$saved" ]; then
+		if [ ! -s "$saved" ] || { [ -s "$hosts" ] && [ ! -f "${saved%.js}.list" ]; }; then # the list is missing if it was saved before photos were
 			if curl -fsSL -m 25 --max-filesize 4000000 -o /tmp/daily.feed "$real" 2>> "$LOG"; then
 				tr '\n\r\t' '   ' < /tmp/daily.feed | BEGIN="$begin" END="$end" awk '{
 					i = index($0, ENVIRON["BEGIN"]); if (!i) exit
@@ -187,7 +250,7 @@ fetch_pages() {
 				if [ -s /tmp/daily.part ]; then
 					{
 						printf 'gotPage("%s","' "$(printf '%s' "$name" | tr -d '"\\')"
-						js_escape < /tmp/daily.part
+						with_photos "$hosts" "${saved%.js}.list" 1 < /tmp/daily.part | js_escape
 						printf '");\n'
 					} > /tmp/daily.one && cp /tmp/daily.one "$saved" && log "fetched story $name"
 				else
@@ -199,9 +262,11 @@ fetch_pages() {
 			sleep 1 # be polite: several stories can come from one site
 		fi
 		[ -s "$saved" ] && cat "$saved" >> /tmp/daily.mine
+		[ -s "${saved%.js}.list" ] && cat "${saved%.js}.list" >> /tmp/daily.inner
 	done < "$1"
 	for saved in "$PRIVATE_DIR"/pages/*.js; do
-		case "$kept" in *" ${saved##*/} "*) ;; *) rm -f "$PRIVATE_DIR/pages/${saved##*/}" ;; esac
+		name="${saved##*/}"
+		case "$kept" in *" $name "*) ;; *) rm -f "$PRIVATE_DIR/pages/$name" "$PRIVATE_DIR/pages/${name%.js}.list" ;; esac
 	done
 	rm -f /tmp/daily.part
 }
@@ -213,28 +278,61 @@ fetch_photos() {
 		case "$file" in *[!a-z0-9.-]*) continue ;; esac
 		case "$address" in https://*) ;; *) continue ;; esac
 		kept="$kept$file "
-		if [ ! -s "$TARGET/$file" ]; then
-			[ "$(df -k /var/local | tail -n 1 | awk '{ print $(NF - 2) }')" -gt 10000 ] || { log "no room for photos"; break; }
-			rm -f /tmp/daily.photo
-			if curl -fsSL -m 25 --max-filesize 1500000 -o /tmp/daily.photo "$address" 2>> "$LOG" && [ "$(wc -c < /tmp/daily.photo)" -le 1500000 ] && real_photo /tmp/daily.photo; then
-				cp /tmp/daily.photo "$TARGET/$file.new" && mv "$TARGET/$file.new" "$TARGET/$file"
-			else
-				log "no usable photo at $address"
-			fi
-		fi
+		get_photo "$file" "$address" || break
 		[ -s "$TARGET/$file" ] && printf 'gotPhoto("%s");\n' "$file" >> /tmp/daily.mine
 	done < "$1"
 	for saved in "$TARGET"/photo-*; do
+		case "$saved" in */photo-i*) continue ;; esac # those of inner_photos
 		case "$kept" in *" ${saved##*/} "*) ;; *) rm -f "$TARGET/${saved##*/}" ;; esac
 	done
-	rm -f /tmp/daily.photo
+}
+get_photo() { # $1: file, $2: address. Fails only when there is no room left.
+	[ -s "$TARGET/$1" ] && return 0
+	[ "$(df -k /var/local | tail -n 1 | awk '{ print $(NF - 2) }')" -gt 10000 ] || { log "no room for photos"; return 1; }
+	rm -f "/tmp/$1"
+	curl -fsSL -m 25 --max-filesize 1500000 -o "/tmp/$1" "$2" 2>> "$LOG"
+	why=$?
+	if [ $why -eq 0 ] && [ "$(wc -c < "/tmp/$1")" -le 1500000 ] && real_photo "/tmp/$1"; then
+		cp "/tmp/$1" "$TARGET/$1.new" && mv "$TARGET/$1.new" "$TARGET/$1"
+	else
+		log "no usable photo at $2"
+		# Refused (22), too big (63) or no photo at all: don't ask again at every update. Anything else may just be the Wi-Fi.
+		case $why in 0 | 22 | 63) echo "$1" >> "$PRIVATE_DIR/unusable.txt" ;; esac
+	fi
+	rm -f "/tmp/$1"
+	return 0
+}
+# The photos inside the stories. They come last and in the background, so the text never waits for them.
+inner_photos() {
+	list="$PRIVATE_DIR/inner.txt"
+	[ -d /tmp/daily.inner-lock ] && [ $(($(date +%s) - $(date -r /tmp/daily.inner-lock +%s))) -gt 1800 ] && rmdir /tmp/daily.inner-lock
+	mkdir /tmp/daily.inner-lock 2>/dev/null || return 0 # the one at work looks at the list again when it is done
+	while [ -f "$list" ]; do
+		cp "$list" /tmp/daily.inner-now
+		kept=" "
+		while IFS='|' read -r file address; do
+			case "$file" in photo-i*[!a-z0-9.-]*) continue ;; photo-i*.jpg) ;; *) continue ;; esac
+			case "$address" in https://*) ;; *) continue ;; esac
+			kept="$kept$file "
+			grep -q "^$file\$" "$PRIVATE_DIR/unusable.txt" 2>/dev/null && continue
+			get_photo "$file" "$address" || break
+		done < /tmp/daily.inner-now
+		cmp -s "$list" /tmp/daily.inner-now && break
+	done
+	for saved in "$TARGET"/photo-i*; do
+		case "$kept" in *" ${saved##*/} "*) ;; *) rm -f "$TARGET/${saved##*/}" ;; esac
+	done
+	[ "$(wc -l < "$PRIVATE_DIR/unusable.txt" 2>/dev/null || echo 0)" -gt 200 ] && : > "$PRIVATE_DIR/unusable.txt"
+	log "photos in stories: $(ls "$TARGET" | grep -c '^photo-i'), $(df -k /var/local | tail -n 1 | awk '{ print $(NF - 2) }') KB free"
+	rm -f /tmp/daily.inner-now
+	rmdir /tmp/daily.inner-lock
 }
 real_photo() { # a JPEG or PNG by its first bytes, whatever its name says
 	printf '\377\330\377' > /tmp/daily.jpeg-start
 	printf '\211PNG\r\n\032\n' > /tmp/daily.png-start
 	head -c 3 "$1" | cmp -s - /tmp/daily.jpeg-start || head -c 8 "$1" | cmp -s - /tmp/daily.png-start
 }
-# $1: feeds, $2: stories, $3: photos. Once the page has chosen its own front page (pick in serve.sh), that replaces the last two.
+# $1: feeds, $2: stories, $3: photos, $4: where photos inside stories may come from. Once the page has chosen its own front page (pick in serve.sh), that replaces the last two.
 # News feeds go to feeds.js, for the page to choose from. fresh.js tells it when they hold other stories.
 NEWS_FRESH_FOR=600
 PICKED="$PRIVATE_DIR/picked"
@@ -242,6 +340,8 @@ fetch_private() {
 	mkdir -p "$PRIVATE_DIR"
 	: > /tmp/daily.mine
 	: > /tmp/daily.feeds
+	: > /tmp/daily.inner
+	hosts="$4"
 	pages="$2"
 	photos="$3"
 	if [ -s "$PICKED/choice.js" ]; then
@@ -259,6 +359,7 @@ fetch_private() {
 		[ "$kind" = "news" ] && { saved="${saved%.js}.news.js"; into=/tmp/daily.feeds; old=$NEWS_FRESH_FOR; }
 		age=$old
 		[ -s "$saved" ] && age=$(($(date +%s) - $(date -r "$saved" +%s)))
+		[ "$kind" = "reads" ] && [ -s "$hosts" ] && [ ! -f "${saved%.js}.list" ] && age=$old # saved before photos were
 		if [ $age -ge $old ] || [ $age -lt 0 ]; then
 			if curl -fsSL -m 25 --max-filesize 4000000 -o /tmp/daily.feed "$address" 2>> "$LOG" && grep -q -e '<item' -e '<entry' /tmp/daily.feed; then
 				{
@@ -267,7 +368,7 @@ fetch_private() {
 						news_text "$count" < /tmp/daily.feed
 						printf '","%s");\n' "$(printf '%s' "$address" | tr -d '"\\')"
 					else
-						js_text "$count" < /tmp/daily.feed
+						js_text "$count" "$hosts" "${saved%.js}.list" < /tmp/daily.feed
 						printf '");\n'
 					fi
 				} > /tmp/daily.one && cp /tmp/daily.one "$saved" && { [ "$kind" = "news" ] || log "fetched $name"; }
@@ -276,8 +377,9 @@ fetch_private() {
 			fi
 		fi
 		[ -s "$saved" ] && cat "$saved" >> $into
+		[ "$kind" = "reads" ] && [ -s "${saved%.js}.list" ] && cat "${saved%.js}.list" >> /tmp/daily.inner
 	done < "$1"
-	[ -f "$pages" ] && fetch_pages "$pages"
+	[ -f "$pages" ] && fetch_pages "$pages" "$hosts"
 	[ -f "$photos" ] && fetch_photos "$photos"
 	if [ -s /tmp/daily.feeds ]; then
 		cp /tmp/daily.feeds "$TARGET/feeds.new" && mv "$TARGET/feeds.new" "$TARGET/feeds.js"
@@ -285,9 +387,10 @@ fetch_private() {
 		echo "if(window.gotFresh){gotFresh(\"$(tr '<' '\n' < /tmp/daily.feeds | grep -e '^link>h' -e '^id>' -e '^guid>' | sort -u | md5sum | cut -c1-32)\")}" > "$TARGET/fresh.new" &&
 			mv "$TARGET/fresh.new" "$TARGET/fresh.js"
 	fi
+	cp /tmp/daily.inner "$PRIVATE_DIR/inner.txt"
 	cp /tmp/daily.mine "$PRIVATE_DIR/mine.js"
 	cp /tmp/daily.mine "$TARGET/mine.js"
-	rm -f /tmp/daily.feed /tmp/daily.feeds /tmp/daily.one /tmp/daily.mine
+	rm -f /tmp/daily.inner /tmp/daily.feed /tmp/daily.feeds /tmp/daily.one /tmp/daily.mine
 }
 
 # What the page has now, to see whether an update brought anything.
@@ -318,7 +421,7 @@ update() {
 		# The site is big, so download it only when it has changed.
 		code=$(curl -fsSL -m 150 -H "If-None-Match: ${etag:-none}" -D /tmp/daily.head -w '%{http_code}' -o /tmp/daily.tar.gz "$URL" 2>> "$LOG") || code=failed
 		if [ "$code" = "304" ]; then
-			fetch_private "$TARGET/private.txt" "$TARGET/pages.txt" "$TARGET/photos.txt"
+			fetch_private "$TARGET/private.txt" "$TARGET/pages.txt" "$TARGET/photos.txt" "$TARGET/hosts.txt"
 			date +%s > /var/tmp/daily.updated
 			log "updated, the site itself is unchanged"
 			[ "$(edition)" = "$before_update" ] && result=same || result=new
@@ -333,7 +436,7 @@ update() {
 			rm -rf /mnt/us/daily/site.old
 			mkdir -p "$TARGET"
 			mv "$new/stamp.js" /tmp/daily.stamp
-			[ -f "$new/private.txt" ] && fetch_private "$new/private.txt" "$new/pages.txt" "$new/photos.txt"
+			[ -f "$new/private.txt" ] && fetch_private "$new/private.txt" "$new/pages.txt" "$new/photos.txt" "$new/hosts.txt"
 			cp "$new"/* "$TARGET/" && cp /tmp/daily.stamp "$TARGET/stamp.js" # last, so the rest is ready
 			date +%s > /var/tmp/daily.updated
 			case "$(lipc-get-prop com.lab126.powerd state 2>/dev/null)" in *creen*aver*) ;; *) set_sleep ;; esac # not while one is showing
@@ -347,6 +450,7 @@ update() {
 	fi
 	echo $result > $RESULT
 	rmdir /tmp/daily.lock
+	[ $result = failed ] || inner_photos
 }
 
 # Make the page open at start-up and on waking, unless daily/DISABLED exists. Safe to run every time.
