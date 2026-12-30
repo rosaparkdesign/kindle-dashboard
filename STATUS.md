@@ -21,6 +21,7 @@ Last updated: 30 December 2026
 
 - **Opening a book from the bookshelf.** It failed the first time. `serve.sh` now tries three forms of address, and nobody has tried since. Look for "opened a book, way N" in the log.
 - **Photos inside stories**, and the serif of their text. Look for "photos in stories", "no usable photo" and "no room for photos". Those from Substack and The Marginalian were never tested anywhere.
+- **Text size in the settings**, and that the Kindle still remembers it after a restart (`localStorage.text`).
 - Finding and joining a network on our own Wi-Fi page ("looked for networks", "joined after").
 - Typing in the word game after a fix, and the art works and poems in Inspo.
 - The sleep pictures: the log says they are in place, but nobody has said they saw one.

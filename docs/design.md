@@ -22,7 +22,7 @@ Choices already made, mostly by trying them on the Kindle. Changing one is fine 
 - **Photos in stories:** full width and grey, at most 540 px tall, with a small caption that keeps the photographer's name. News puts the front page's photo first, unless the story has it already. A photo that isn't there leaves no gap. No ads, and no appeals for gifts or newsletters: `BUTTONS` in `static/private.js` lists the ones to leave out.
 - **Inspo:** articles, with art and design works and poems mixed in. A poem has the word "Poem" at the top left, then title, poet and dates; a line that has to wrap is indented, and two poems never follow each other. The source sits at the top left, above the title. A work shows its picture in the middle, then title, maker, year, place and why it matters.
 - **Games:** five-letter word, memory pairs, Minesweeper. An unfinished game is kept; a finished one gives way to a new one. The button for another word is called "Another". Never show the words "practice word".
-- **Settings:** each row shows its present value on the right.
+- **Settings:** each row shows its present value on the right. Text size has four steps, from Small to Extra large; it changes every page except the News grid, and is remembered.
 - **Sleep:** eight drawings, `static/sleep-0.png` to `sleep-7.png`.
 
 ## Gestures

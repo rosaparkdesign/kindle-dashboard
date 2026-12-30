@@ -8,12 +8,13 @@
     if (place.innerHTML !== text) { place.innerHTML = ''; place.appendChild(document.createTextNode(text)); }
   }
   function can(name) {
+    if (name === 'text') { return true; } /* needs nothing from the Kindle */
     for (var i = 0; device && i < device.can.length; i++) { if (device.can[i] === name) { return true; } }
     return false;
   }
   function rows() {
     var all = [], node;
-    for (node = el('settings').firstChild; node; node = node.nextSibling) { if (node.className === 'set') { all.push(node); } }
+    for (node = el('settings').firstChild; node; node = node.nextSibling) { if (/^set/.test(node.className)) { all.push(node); } }
     return all;
   }
   function draw() {
@@ -36,6 +37,7 @@
   window.showSettings = function () {
     if (!device) { return; }
     sure = false;
+    say('text', textSize());
     say('restart', '');
     say('refresh', '');
     read();
@@ -75,6 +77,10 @@
     state.light = level;
     draw();
     device.light(level);
+    return false;
+  };
+  window.setText = function (by) {
+    if (stepText(by)) { say('text', textSize()); resized(); }
     return false;
   };
   (function () {

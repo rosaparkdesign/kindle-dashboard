@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Kindle simulator</title>
-<meta name="claude:search" content="A clickable e-reader screen, centred on a plain grey page, running a small news, reading and word-game app at a Kindle Paperwhite's real 758 by 1024 size. Tap through headlines and articles, play a five-letter word game, memory pairs or minesweeper, and make the text smaller or larger. Also: e-reader emulator, e-ink preview, prototype viewer.">
+<meta name="claude:search" content="A clickable e-reader screen, centred on a plain grey page, running a small news, reading and word-game app at a Kindle Paperwhite's real 758 by 1024 size. Tap through headlines and articles, play a five-letter word game, memory pairs or minesweeper, and change the text size in the settings. Also: e-reader emulator, e-ink preview, prototype viewer.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#c9c9c9,#262626);--ink:light-dark(#111,#eee)}
@@ -20,36 +20,22 @@ iframe{display:block;width:758px;height:1024px;border:0;background:#fff}
 #text{display:flex;height:44px}
 #text button{width:56px;height:44px;border:0;background:none;color:inherit;font:600 20px system-ui,sans-serif;cursor:pointer}
 #text #sleep{width:84px;font-size:15px}
-#text #smaller{font-size:15px}
-#text button:disabled{opacity:.3;cursor:default}
 :focus-visible{outline:2px solid var(--ink);outline-offset:-4px;border-radius:8px}
 </style>
 </head>
 <body>
   <div id="hold"><div id="screen">
-      <iframe id="app" title="The Daily Page, running at Kindle size" src="ink/index.html" name="28"></iframe>
+      <iframe id="app" title="The Daily Page, running at Kindle size" src="ink/index.html"></iframe>
       <img id="sleeping" alt="Sleep screen" hidden>
       <div id="paper"></div>
   </div></div>
   <div id="text">
-    <button id="smaller" type="button" aria-label="Smaller text" title="Smaller text">A</button>
-    <button id="larger" type="button" aria-label="Larger text" title="Larger text">A</button>
     <button id="sleep" type="button">Sleep</button>
   </div>
 <script>
 {
-  const $ = id => document.getElementById(id), app = $('app');
-  const steps = [31, 28, 25, 22]; // screen width divided by text size; 28 is what the Kindle has now
-  let step = 1;
-  const tell = message => app.contentWindow.postMessage(message, '*');
-  const send = () => {
-    tell({ text: String(steps[step]) });
-    $('smaller').disabled = step === 0;
-    $('larger').disabled = step === steps.length - 1;
-  };
+  const $ = id => document.getElementById(id);
   const fit = () => $('hold').style.setProperty('--s', Math.min(1, (innerWidth - 24) / 758, (innerHeight - 84) / 1024));
-  $('smaller').addEventListener('click', () => { step--; send(); });
-  $('larger').addEventListener('click', () => { step++; send(); });
   // Each sleep shows the next picture; a tap wakes the screen.
   const PICTURES = 8;
   let next = 0;
@@ -61,7 +47,6 @@ iframe{display:block;width:758px;height:1024px;border:0;background:#fff}
     $('sleeping').hidden = false;
     $('sleep').textContent = 'Wake';
   });
-  app.addEventListener('load', send);
   addEventListener('resize', fit);
   fit();
 }

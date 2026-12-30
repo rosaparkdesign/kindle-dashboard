@@ -21,11 +21,11 @@ for name, site in (pair.split("=") for pair in sys.argv[2:]):
     photos = "".join(f"gotPhoto('{p.name}');" for p in sorted(folder.glob("photo-*.jpg")))
     page.write_text(page.read_text().replace("<script>placePrivate()", f"<script>{photos}placePrivate()"))
 
-    # window.name survives page changes inside the frame, so it carries the chosen text size.
+    # localStorage may be off limits inside the frame. window.name survives page changes there, so it keeps the text size.
     head = folder / "head.js"
     code = head.read_text()
-    changed = code.replace("/ 28)", "/ (parseFloat(window.name) || 28))").replace("location.protocol === 'file:'", "true")
-    assert changed.count("window.name") == 1 and "? 'js offline'" in changed and "location.protocol" not in changed
+    changed = code.replace("localStorage.text", "window.name").replace("location.protocol === 'file:'", "true")
+    assert changed.count("window.name") == 2 and "? 'js offline'" in changed and "location.protocol" not in changed
     head.write_text(changed + """
 window.kindle = { messaging: { sendMessage: function () {
   if (!document.getElementById('library')) {
@@ -74,10 +74,6 @@ window.addEventListener('wheel', function (e) {
   quiet = setTimeout(function () { sumX = sumY = 0; spent = false; }, 180);
   sumX += e.deltaX; sumY += e.deltaY;
   if (!spent && Math.max(Math.abs(sumX), Math.abs(sumY)) > 50) { spent = true; swipe(-sumX, -sumY); }
-});
-window.addEventListener('message', function (e) {
-  if (e.source !== window.parent) { return; }
-  if (e.data.text && e.data.text !== window.name) { window.name = String(parseFloat(e.data.text) || 28); location.reload(); }
 });
 """)
 shutil.copy(here / "index.html", out)

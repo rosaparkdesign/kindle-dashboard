@@ -45,6 +45,17 @@
       }
     }
   }
+  /* The text size has changed, and with it the height of a line. */
+  window.fitPoems = function () {
+    var i, j, doc, small, all;
+    for (i = 0; i < 2; i++) {
+      doc = document.getElementById('v' + i);
+      small = doc.className.indexOf(' long') > 0;
+      doc.setAttribute('data-line', small ? Math.round(window.LINE * 0.82) : window.LINE);
+      all = doc.querySelectorAll('.stanza');
+      for (j = 0; small && j < all.length; j++) { all[j].style.lineHeight = doc.getAttribute('data-line') + 'px'; }
+    }
+  };
   window.placeWorks = function () {
     /* The time on the wall, as in home.js. */
     var day = Math.floor((new Date().getTime() + window.ZONE * 60000) / 86400000), kinds = { Art: [], Design: [] }, poets = [[], []], i, some;

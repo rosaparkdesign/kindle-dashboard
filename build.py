@@ -169,14 +169,15 @@ GAMES = (("word", "Five letters"), ("pairs", "Memory pairs"), ("mines", "Mineswe
 
 
 # On the Kindle, static/device.js says which of these work; settings.js hides the rest.
-SETTINGS = (("airplane", "Airplane Mode"), ("wifi", "Wi-Fi"), ("light", "Brightness"), ("battery", "Battery"),
+SETTINGS = (("airplane", "Airplane Mode"), ("wifi", "Wi-Fi"), ("light", "Brightness"), ("text", "Text size"), ("battery", "Battery"),
             ("refresh", "Get the latest stories"), ("restart", "Restart"))
 
 
 def setting(name, label):
-    if name == "light":
-        return (f'<div class="set" id="set-light"><b>{label}</b><a onclick="return setLight(1)">+</a><span></span>'
-                '<a onclick="return setLight(-1)">−</a></div>')
+    if name in ("light", "text"):  # a value with − and + around it
+        change = {"light": "setLight", "text": "setText"}[name]
+        return (f'<div class="set step" id="set-{name}"><b>{label}</b><a onclick="return {change}(1)">+</a><span></span>'
+                f'<a onclick="return {change}(-1)">−</a></div>')
     return f'<div class="set" id="set-{name}"><a onclick="return setting(\'{name}\')"><b>{label}</b><span></span></a></div>'
 
 

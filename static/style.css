@@ -110,9 +110,11 @@ blockquote{margin:0 0 .85em;padding-left:1em;border-left:2px solid #000}
 .set b{float:left;font-weight:normal}
 .set a{display:block;height:100%;cursor:pointer}
 .set span{float:right;color:#666;max-width:15em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#set-light a{float:right;width:84px;text-align:left;font-size:1.6em}
-#set-light a:first-of-type{text-align:right}
-#set-light span{width:1.6em;text-align:center}
+.step a{float:right;width:84px;text-align:left;font-size:1.6em}
+.step a:first-of-type{text-align:right}
+.step span{text-align:center}
+#set-light span{width:1.6em}
+#set-text span{width:5.4em}
 
 /* Our own Wi-Fi pages: the networks nearby, and a keyboard. */
 .net{height:88px;line-height:88px;font-size:1.15em;overflow:hidden}

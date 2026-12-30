@@ -3,7 +3,7 @@
 (function () {
   var STORIES = 7, SPOTS = 7, EDGE = 72; /* a tap this close to the top goes home */
   var SHEETS = { settings: 'home', networks: 'settings', password: 'networks' }; /* settings pages, and where each leads back to */
-  var parent, doc, page = 0, pages = {}, article, swiped = 0, view, spacer, starts, ends, height;
+  var parent, doc, page = 0, pages = {}, places = {}, article, swiped = 0, view, spacer, starts, ends, height;
   function now() { return new Date().getTime(); }
   function el(id) { return document.getElementById(id); }
 
@@ -63,7 +63,7 @@
     if (name === 'reads') { name = article; }
     if (!el(name)) { return false; }
     again = doc && doc.id === name;
-    if (doc) { pages[doc.id] = page; doc.style.display = 'none'; }
+    if (doc) { pages[doc.id] = page; places[doc.id] = place(); doc.style.display = 'none'; }
     doc = el(name);
     tab = doc.className.indexOf('article') > 0 ? 'reads' : GAMES[name] ? 'word' : name === 'home' ? name : SHEETS[name] ? 'settings' : name === 'shelf' ? 'books' : 'news';
     if (tab === 'reads') { article = name; }
@@ -86,6 +86,7 @@
     lay();
     /* Lists and articles reopen where you left them; tapping the tab you are on starts over. */
     page = again || document.body.className === 'story' ? 0 : Math.min(pages[name] || 0, starts.length - 1);
+    if (page && places[name].line !== window.LINE) { find(places[name]); } /* the text size has changed since */
     show();
     showPhotos(doc);
     return false;
@@ -106,22 +107,31 @@
     }
     measure();
   }
+  /* The words at the top of the screen, and the page they are on once the layout has changed. */
+  function place() {
+    var node = doc.firstChild, top = starts[page];
+    while (node && (node.nodeType !== 1 || node.offsetTop + node.offsetHeight <= top)) { node = node.nextSibling; }
+    return { node: page ? node : null, part: node ? Math.max(0, top - node.offsetTop) / node.offsetHeight : 0, line: window.LINE };
+  }
+  function find(was) {
+    var at;
+    if (!was.node) { return; }
+    at = Math.ceil(was.node.offsetTop + was.part * was.node.offsetHeight);
+    for (page = 0; page + 1 < starts.length && starts[page + 1] <= at;) { page++; }
+  }
   /* Photos have come in while someone may be reading: change the page, and stay at the same words. */
   window.settle = function (change) {
-    var node = doc.firstChild, top = starts[page], into = 0, at;
-    while (page && node && (node.nodeType !== 1 || node.offsetTop + node.offsetHeight <= top)) { node = node.nextSibling; }
-    if (node && page) { into = Math.max(0, top - node.offsetTop); }
+    var was = place();
     if (!change()) { return; }
     lay();
     fill();
-    if (page && node) {
-      at = node.offsetTop + into;
-      for (page = 0; page + 1 < starts.length && starts[page + 1] <= at;) { page++; }
-    }
+    find(was);
     show();
   };
   /* What the page shows has changed under it. */
   window.relay = function () { lay(); page = Math.min(page, starts.length - 1); show(); };
+  /* The text size was changed on the settings page; every other page is laid out when it opens. */
+  window.resized = function () { fitPoems(); relay(); };
   /* Where the reader is, or nothing in the middle of something. */
   window.reading = function () { return page === 0 ? doc.id : ''; };
   window.back = function () { return go(parent || 'home'); };
