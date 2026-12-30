@@ -73,8 +73,8 @@
     var on = doc.className.indexOf(' article') > 0 && window.SAVED && window.DEVICE, id = on && nameOf(doc);
     el('origin').innerHTML = '';
     el('origin').appendChild(document.createTextNode(words(doc, '.from')));
-    el('own').className = on || canDefine() ? 'on' : '';
-    el('heart').className = !on ? '' : find(id) >= 0 && leaving !== id ? 'on full' : 'on';
+    el('own').className = on ? 'on' : '';
+    el('heart').className = on && find(id) >= 0 && leaving !== id ? 'on full' : 'on';
     el('all').className = window.SAVED && window.DEVICE ? 'on' : '';
     el('send').className = on && doc.getAttribute('data-page') ? 'on ' + sending : '';
   }

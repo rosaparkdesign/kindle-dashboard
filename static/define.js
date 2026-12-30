@@ -1,4 +1,4 @@
-/* ES5 only. Look a word up without leaving the page: tap it twice, or tap the icon at the top right and then the word.
+/* ES5 only. Look a word up without leaving the page: tap it twice.
    The dictionary is on the Kindle, so it works without Wi-Fi. dictionary/make.py packs it; dict.js says which part holds a word. */
 (function () {
   var TWICE = 400, NEAR = 26, WORD = /[A-Za-z\u00c0-\u024f]+(?:['\u2019][A-Za-z\u00c0-\u024f]+)*/g;
@@ -6,7 +6,7 @@
   /* Regular endings: what to take off, what to put on, and the kinds of word that have them. */
   var ENDINGS = [['ies', ['y'], 'nv'], ['es', ['', 'e'], 'nv'], ['s', [''], 'nv'], ['men', ['man'], 'n'], ['ied', ['y'], 'v'], ['ed', ['', 'e'], 'v'], ["'d", ['', 'e'], 'v'],
     ['ing', ['', 'e'], 'v'], ["in'", ['', 'e'], 'v'], ['ier', ['y'], 'a'], ['iest', ['y'], 'a'], ['er', ['', 'e'], 'a'], ['est', ['', 'e'], 'av'], ['eth', ['', 'e'], 'v'], ['ly', [''], 'a'], ['ness', [''], 'a']];
-  var parts = [], calls = {}, first, codes, armed = false, asked = 0, last = null, timer;
+  var parts = [], calls = {}, first, codes, asked = 0, last = null, timer;
   function el(id) { return document.getElementById(id); }
   function make(parent, name, className, text) {
     var node = document.createElement(name);
@@ -182,7 +182,6 @@
     }
     place(at);
   }
-  function arm(on) { armed = on; el('define').className = 'on' + (on ? ' armed' : ''); }
   function open(x, y) {
     var at = canDefine() && under(x, y), mine = ++asked;
     if (!at) { return false; }
@@ -197,22 +196,13 @@
     clearTimeout(timer);
     last = null;
     if (isOpen()) { el('meaning').style.display = el('marked').style.display = 'none'; }
-    arm(false);
-    el('define').className = canDefine() ? 'on' : '';
-  };
-  window.define = function () {
-    var on = !armed;
-    closeWord();
-    arm(on);
-    return false;
   };
   /* A tap on the page; act is what it does if it isn't about a word, or nothing. False when that should happen at once. A tap on
      a word waits a moment for a second one. Taps beside the words don't, so they turn the page without delay. */
   window.tapWord = function (x, y, act) {
-    var first = last, was = armed;
+    var first = last;
     if (isOpen()) { closeWord(); return true; }
     closeWord();
-    if (was) { open(x, y); return true; }
     if (first && Math.abs(first[0] - x) < 60 && Math.abs(first[1] - y) < 60) { open(first[0], first[1]); return true; }
     if (!act || !canDefine() || !under(x, y)) { return false; }
     last = [x, y];

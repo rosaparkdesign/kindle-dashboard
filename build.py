@@ -294,7 +294,7 @@ def build(config, load, out, now):
           '<div id="top"><a onclick="return back()"><img src="back.png" alt="Back"></a></div>'
           '<a id="gear" onclick="return go(\'settings\')"><img src="dots.png" alt="Settings"></a>'
           '<a id="all" onclick="return go(\'saved\')"><img src="heart.png" alt="Saved"></a>'
-          '<div id="origin"></div><div id="own"><a id="define" onclick="return define()"><img src="look.png" alt="Look up a word"><img src="look-on.png" alt="Now tap a word"></a><a id="send" onclick="return sendPiece()"><span></span><img src="share.png" alt="Send to my phone"><img src="sent.png" alt="Sent"></a>'
+          '<div id="origin"></div><div id="own"><a id="send" onclick="return sendPiece()"><span></span><img src="share.png" alt="Send to my phone"><img src="sent.png" alt="Sent"></a>'
           '<a id="heart" onclick="return heart()"><img src="heart.png" alt="Save"><img src="heart-full.png" alt="Saved"></a></div>'
           f'<div id="view">{docs}</div><div id="mask"></div><div id="marked"></div><div id="meaning"></div>'
           f'<div id="bar"><table><tr>{nav}</tr></table></div>'

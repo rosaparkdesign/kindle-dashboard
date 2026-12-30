@@ -28,12 +28,12 @@ Choices already made, mostly by trying them on the Kindle. Changing one is fine 
 - **Settings:** each row shows its present value on the right. Text size has four steps, from Small to Extra large; it changes every page except the News grid, and is remembered.
 - **Sleep:** eight drawings, `static/sleep-0.png` to `sleep-7.png`. The settings can change them for saved art: up to eight works, whole, on white, the newest always among them and the others by turns from day to day.
 
-- **Looking up a word:** two quick taps on a word open its meaning in a box over the text, which any tap closes. The magnifying glass at the top right does the same with one tap: it turns black, and the next tap chooses the word. It can go once two taps are known to work on the Kindle. A single tap on a word waits 0.4 seconds for a second one before it turns the page; a tap beside the words doesn't. It works in News stories and everything in Inspo, without Wi-Fi.
+- **Looking up a word:** two quick taps on a word open its meaning in a box over the text, which any tap closes. Confirmed on the Kindle, so a magnifying glass that did the same was removed. A single tap on a word waits 0.4 seconds for a second one before it turns the page; a tap beside the words doesn't. It works in News stories and everything in Inspo, without Wi-Fi.
 - **Poets:** the underlined name under a poem's title opens a page about the poet: a portrait if we have one, where and when they lived, and three short paragraphs.
 
 ## Gestures
 
-- A tap on the top 72 px goes home from anywhere, so put nothing else to tap there. Only the back chevron, the three dots and the heart beside them, a piece's magnifying glass, share icon and heart, and News's refresh button are exceptions.
+- A tap on the top 72 px goes home from anywhere, so put nothing else to tap there. Only the back chevron, the three dots and the heart beside them, a piece's share icon and heart, and News's refresh button are exceptions.
 - In an article, tap the right side to turn the page and the left side to go back.
 - In Inspo, swipe up or tap the bottom quarter for the next piece.
 - Kindle apps get no touch or drag events. Swipes arrive through `kindle.gestures.onswipe`, which `kindle/daily/config.xml` turns on.

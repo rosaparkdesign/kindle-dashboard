@@ -174,7 +174,7 @@
   }
   function listen() {
     var x, y;
-    /* First of all: the top edge leads home from anywhere. Only the back arrow, the three dots and the heart beside them, a piece's own row (define, share, heart), a word's meaning and News's refresh button keep their own taps. */
+    /* First of all: the top edge leads home from anywhere. Only the back arrow, the three dots and the heart beside them, a piece's own heart and share, a word's meaning and News's refresh button keep their own taps. */
     document.addEventListener('click', function (e) {
       if (e.clientY >= EDGE || now() - swiped < 600 || el('top').contains(e.target) || el('gear').contains(e.target) || el('all').contains(e.target) || el('own').contains(e.target) || el('meaning').contains(e.target) || el('renew').contains(e.target)) { return; }
       e.preventDefault();

@@ -223,12 +223,7 @@ blockquote{margin:0 0 .85em;padding-left:1em;border-left:2px solid #000}
 .article.long .stanza{font-size:.97em}
 .long .date{margin-bottom:.9em}
 
-/* Looking up a word (define.js): the icon that comes first in the row at the top right, the word, and its meaning in a box over the text. */
-#own #define{padding:0 1.35em 0 24px}
-.reads #own #define{padding-right:0}
-#define img{display:block;margin-top:43px}
-#define img + img,#define.armed img{display:none}
-#define.armed img + img{display:block}
+/* Looking up a word (define.js): the word, and its meaning in a box over the text. */
 #marked{display:none;position:absolute;background:rgba(0,0,0,.2);z-index:2}
 #meaning{display:none;outline:9px solid #fff;position:absolute;left:1.3em;right:1.3em;padding:.9em 1.2em .3em;background:#fff;border:3px solid #000;overflow:hidden;z-index:3;-webkit-user-select:none;user-select:none}
 #meaning h3{font-size:1.4em;line-height:1.2;font-weight:normal;margin:0 0 .3em}
