@@ -125,14 +125,17 @@ js_text() { # Make a feed safe inside a JavaScript string, and leave out attribu
 		with_photos "$2" "$3" $(($1 + 1)) | sed -e 's/<\([a-zA-Z][a-zA-Z0-9]*\) [^<>]*>/<\1>/g' | js_escape
 }
 # Photos inside a story become <photo>file original-name</photo>, and the addresses go to $2 as "file|address" lines, for inner_photos.
-# $1 lists where pictures may come from, one start of an address a line. Anything else (ads, banners, logos, counters) is left out,
+# $1 lists where pictures may come from, one start of an address a line, and after a "!" words that no address may have. Anything else (ads, banners, logos, counters) is left out,
 # and without that list there are no photos. A line of input is a story; only the first $3 lines get photos, four each.
 with_photos() {
 	[ -s "$1" ] || { : > "$2"; cat; return; }
 	: > "$2"
 	LC_ALL=C awk -v hosts="$1" -v list="$2" -v most="$3" '
 		BEGIN {
-			while ((getline line < hosts) > 0) if (line ~ /^https:\/\/[^\/]+\//) allowed[++many] = line
+			while ((getline line < hosts) > 0) {
+				if (line ~ /^https:\/\/[^\/]+\//) allowed[++many] = line
+				else if (line ~ /^!./) unwanted[++others] = substr(line, 2)
+			}
 			for (i = 1; i < 256; i++) code[sprintf("%c", i)] = i
 		}
 		function value(tag, name) {
@@ -142,6 +145,7 @@ with_photos() {
 			return tag
 		}
 		function fits(address,   i) {
+			for (i = 1; i <= others; i++) if (index(address, unwanted[i])) return 0
 			for (i = 1; i <= many; i++) if (index(address, allowed[i]) == 1) return 1
 			return 0
 		}

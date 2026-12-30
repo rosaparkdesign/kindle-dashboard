@@ -16,7 +16,7 @@
 - **The Guardian** needs a free personal key, limited to 500 requests a day. It is only in `daily/guardian-key.txt` on the Kindle. `{guardian-key}` in `feeds.json` is a placeholder that the Kindle fills in. Never replace it with the key.
 - **ProPublica** forbids automated republishing, so its text is only ever fetched by the Kindle.
 - Photos: `"photos": false` leaves out a source's front page photo, as for The Guardian: its free keys may only get an article's main image, and nobody has read the full terms.
-- Photos inside stories, in News and Inspo, come only from the addresses under `"photos_from"`, at most four a story, with the caption because it names the photographer. That list is what keeps ads and banners out. Stateline, KFF, ProPublica and The Conversation limit republishing photos, so only the Kindle ever fetches them. Never put them in this repository, the site or a shared simulator.
+- Photos inside stories, in News and Inspo, come only from the addresses under `"photos_from"`, at most four a story, with the caption because it names the photographer. That list is what keeps ads and banners out. `"photos_not"` names adverts that come from an allowed address, such as The Conversation's for its own series. Stateline, KFF, ProPublica and The Conversation limit republishing photos, so only the Kindle ever fetches them. Never put them in this repository, the site or a shared simulator.
 
 ## Articles in Inspo
 

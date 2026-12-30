@@ -308,7 +308,8 @@ def build(config, load, out, now):
         print("Chosen:", item["source"], "|", item["title"], "|", item["link"])
     write("pages.txt", "".join(whole(item, config["pages"]) for item in news))
     # Photos inside a story may come from these addresses only, so ads never get in. The Kindle fetches them; see with_photos in lib.sh.
-    write("hosts.txt", "".join(f"{start}\n" for start in config.get("photos_from", [])))
+    write("hosts.txt", "".join(f"{start}\n" for start in config.get("photos_from", []))
+          + "".join(f"!{words}\n" for words in config.get("photos_not", [])))
     write("photos.txt", "".join(f'{photo_name(i["link"])}|{i["photo"]}\n' for i in news if i["photo"]))
     write("stamp.js", f'if(window.gotStamp){{gotStamp("{stamp}")}}')
 
