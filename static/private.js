@@ -31,15 +31,15 @@
   }
   /* The Kindle's script leaves <photo>file original-name</photo> where a story had one it can fetch, often in a figure with a caption. */
   function photos(markup, out) {
-    markup = markup.replace(/<photo>\s*(photo-[a-z0-9]+\.(?:jpg|png))(?: ([^<]*))?<\/photo>(?:(?:(?!<photo>|<\/figure>|<\/p>)[\s\S]){0,400}?<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>)?/g, function (whole, file, name, caption) {
+    markup = markup.replace(/<(button|svg)\b[^>]*>[\s\S]*?<\/\1>/gi, '').replace(/<photo>\s*(photo-[a-z0-9]+\.(?:jpg|png))(?: ([^<]*))?<\/photo>(?:(?:(?!<photo>|<\/figure>|<\/?p\b)[\s\S]){0,600}?<(figcaption|p\b[^>]*caption-text)[^>]*>([\s\S]*?)<\/(?:figcaption|p)>)?/g, function (whole, file, name, kind, caption) {
       out.push({ file: file, name: name || '', caption: tidy((caption || '').replace(/<[^>]*>/g, ' ')).replace(/ ([.,;:)])/g, '$1') });
       return '<photo' + (out.length - 1) + '>';
     });
     /* Out of the figure, which is left out with whatever else is in it. */
     return markup.replace(/<figure\b[^>]*>[\s\S]*?<\/figure>/gi, function (figure) { return (figure.match(/<photo\d+>/g) || []).join(''); });
   }
-  /* The same picture has the same name, whatever its size: photo-1024x683.jpg is photo.jpg. */
-  function plainName(name) { return tidy(name).toLowerCase().replace(/\.(jpe?g|png|webp)$/, '').replace(/-(\d+x\d+|scaled)$/, ''); }
+  /* The same picture has the same name, whatever its size or crop: photo-1024x683.jpg is photo.jpg. */
+  function plainName(name) { return tidy(name).toLowerCase().replace(/\.(jpe?g|png|webp)$/, '').replace(/_(preview|max(width|height)_).*$/, '').replace(/^crop/, '').replace(/-e\d{9,}$/, '').replace(/-(\d+x\d+|scaled)$/, ''); }
   /* Reduce a story to [tag, lines] blocks. A photo is ['photo', [], what it is]. */
   function blocks(markup) {
     var out = [], tag = 'p', lines = [''], quote = false, strong = false, plain = false, i, parts, name, closing, pictures = [];
