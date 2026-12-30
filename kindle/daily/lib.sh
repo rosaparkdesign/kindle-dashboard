@@ -159,7 +159,7 @@ place_saved() {
 		[ -s "$one" ] || continue
 		place="$TARGET/saved-${one##*/}"
 		[ -s "$place" ] && continue
-		case "$one" in *.jpg) [ "$(df -k /var/local | tail -n 1 | awk '{ print $(NF - 2) }')" -gt 11000 ] || { ln -sf "$one" "$place"; continue; } ;; esac
+		case "$one" in *.jpg) [ "$(df -k /var/local | tail -n 1 | awk '{ print $(NF - 2) }')" -gt 8000 ] || { ln -sf "$one" "$place"; continue; } ;; esac
 		cp "$one" "$place.new" && mv "$place.new" "$place"
 	done
 	{
@@ -375,7 +375,7 @@ get_photo() { # $1: file, $2: address. Fails only when there is no room left.
 	[ -s "$TARGET/$1" ] && return 0
 	# The page's folder is on a small partition. When that gets full, the file goes to the big one and the page gets a link to it.
 	place="$TARGET"
-	if [ "$(df -k /var/local | tail -n 1 | awk '{ print $(NF - 2) }')" -le 11000 ]; then
+	if [ "$(df -k /var/local | tail -n 1 | awk '{ print $(NF - 2) }')" -le 8000 ]; then
 		place="$HOME_DIR/photos"
 		[ -d "$HOME_DIR" ] && mkdir -p "$place" && [ "$(df -k "$HOME_DIR" | tail -n 1 | awk '{ print $(NF - 2) }')" -gt 100000 ] || { log "no room for photos"; return 1; }
 	fi

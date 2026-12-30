@@ -62,6 +62,17 @@ These were checked in December 2026.
 - In `text`, a line break is a new line of verse, an empty line a new stanza, and leading spaces an indent.
 - Every poem must fit one 758x1024 screen. One with many lines is set a little smaller.
 
+## Poets
+
+- `poets.json` has a page for every poet in `poems.json`, written from the page in `source`, never from memory. Add one when you add a poet; without it the name is not a link.
+- Portraits are in `poets/`, 250x310 and grey, all public domain from Wikimedia Commons (`picture_source`). Dickinson, Teasdale, Millay, Whitman, Henley and Davies have none yet, because Commons refused more downloads that day.
+
+## Dictionary
+
+- About 45,000 words from WordNet 3.1 by Princeton University, which may be republished with its licence (`static/WORDNET.txt`). `dictionary/make.py` chooses the words people meet, up to three meanings each, and packs them; `dictionary/extra.txt` adds old words that WordNet lacks, in our own words.
+- Names of people and places are mostly missing.
+- It takes about 2.8 MB of the Kindle's small partition, so don't let it grow much.
+
 ## Facts
 
 - Facts on the home page work the same way: each entry in `facts.json` names the source it was checked against.

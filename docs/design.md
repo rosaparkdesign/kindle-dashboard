@@ -28,13 +28,16 @@ Choices already made, mostly by trying them on the Kindle. Changing one is fine 
 - **Settings:** each row shows its present value on the right. Text size has four steps, from Small to Extra large; it changes every page except the News grid, and is remembered.
 - **Sleep:** eight drawings, `static/sleep-0.png` to `sleep-7.png`. The settings can change them for saved art: up to eight works, whole, on white, the newest always among them and the others by turns from day to day.
 
+- **Looking up a word:** the magnifying glass at the top right turns black, and the next tap on a word opens its meaning in a box over the text, which any tap closes. Holding a finger on a word should do the same. It works in News stories and everything in Inspo, without Wi-Fi.
+- **Poets:** the underlined name under a poem's title opens a page about the poet: a portrait if we have one, where and when they lived, and three short paragraphs.
+
 ## Gestures
 
-- A tap on the top 72 px goes home from anywhere, so put nothing else to tap there. Only the back chevron, the three dots and the heart beside them, a piece's share icon and heart, and News's refresh button are exceptions.
+- A tap on the top 72 px goes home from anywhere, so put nothing else to tap there. Only the back chevron, the three dots and the heart beside them, a piece's magnifying glass, share icon and heart, and News's refresh button are exceptions.
 - In an article, tap the right side to turn the page and the left side to go back.
 - In Inspo, swipe up or tap the bottom quarter for the next piece.
 - Kindle apps get no touch or drag events. Swipes arrive through `kindle.gestures.onswipe`, which `kindle/daily/config.xml` turns on.
-- Long press isn't known to work, which is why Minesweeper has a Dig / Flag switch.
+- Long press isn't known to work, which is why Minesweeper has a Dig / Flag switch. `static/define.js` listens for it in two ways, and the log says "page: held: ..." the first time the Kindle reports one.
 
 ## Limits of the screen
 

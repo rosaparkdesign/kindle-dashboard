@@ -2,7 +2,7 @@
    Long docs turn like book pages, which suits e-ink better than scrolling. */
 (function () {
   var STORIES = 7, EDGE = 72; /* a tap this close to the top goes home */
-  var INSPO = { saved: 'home', kept: 'saved' }; /* the Saved page and a piece opened from it, and where each leads back to */
+  var INSPO = { saved: 'home', kept: 'saved', poet: 'reads' }; /* the Saved page, a piece opened from it, and the page about a poet (showPoet says from which poem), and where each leads back to */
   var SHEETS = { settings: 'home', networks: 'settings', password: 'networks', phone: 'settings' }; /* settings pages, and where each leads back to */
   var parent, doc, page = 0, pages = {}, places = {}, article, swiped = 0, view, spacer, starts, ends, height;
   function now() { return new Date().getTime(); }
@@ -32,6 +32,7 @@
     ends.push(start + height);
   }
   function show() {
+    closeWord();
     view.scrollTop = starts[page];
     el('mask').style.height = Math.max(0, starts[page] + height - ends[page]) + 'px';
   }
@@ -59,6 +60,7 @@
     if (name === 'reads') { name = article; }
     if (!el(name)) { return false; }
     again = doc && doc.id === name;
+    if (name === 'poet' && doc && !again) { INSPO.poet = doc.id === 'kept' ? 'kept' : 'reads'; }
     if (doc) { pages[doc.id] = page; places[doc.id] = place(); doc.style.display = 'none'; }
     doc = el(name);
     tab = INSPO[name] ? 'reads' : doc.className.indexOf('article') > 0 ? 'reads' : GAMES[name] ? 'word' : name === 'home' ? name : SHEETS[name] ? 'settings' : name === 'shelf' ? 'books' : 'news';
@@ -81,6 +83,7 @@
     if (name === 'saved') { showSaved(); }
     if (name === 'phone') { showPhone(); }
     showHeart(doc);
+    closeWord();
     doc.style.display = 'block';
     lay();
     /* Lists and articles reopen where you left them; tapping the tab you are on starts over. */
@@ -133,6 +136,8 @@
   window.resized = function () { fitPoems(); relay(); };
   /* Where the reader is, or nothing in the middle of something. */
   window.reading = function () { return page === 0 ? doc.id : ''; };
+  /* Pages with something to read, where a word can be looked up (define.js). */
+  window.canDefine = function () { return /^(reads|story)$/.test(document.body.className) && doc.id !== 'saved'; };
   window.back = function () { return go(parent || 'home'); };
   window.turn = function (by) {
     var to = Math.max(0, Math.min(starts.length - 1, page + by));
@@ -169,9 +174,9 @@
   }
   function listen() {
     var x, y;
-    /* First of all: the top edge leads home from anywhere. Only the back arrow, the three dots and the heart beside them, a piece's own heart and share, and News's refresh button keep their own taps. */
+    /* First of all: the top edge leads home from anywhere. Only the back arrow, the three dots and the heart beside them, a piece's own row (define, share, heart), a word's meaning and News's refresh button keep their own taps. */
     document.addEventListener('click', function (e) {
-      if (e.clientY >= EDGE || now() - swiped < 600 || el('top').contains(e.target) || el('gear').contains(e.target) || el('all').contains(e.target) || el('own').contains(e.target) || el('renew').contains(e.target)) { return; }
+      if (e.clientY >= EDGE || now() - swiped < 600 || el('top').contains(e.target) || el('gear').contains(e.target) || el('all').contains(e.target) || el('own').contains(e.target) || el('meaning').contains(e.target) || el('renew').contains(e.target)) { return; }
       e.preventDefault();
       e.stopPropagation();
       if (doc.id !== 'home') { go('home'); }
@@ -191,6 +196,7 @@
     view.addEventListener('click', function (e) {
       var node = e.target;
       if (now() - swiped < 600) { e.preventDefault(); e.stopPropagation(); return; }
+      if (tapWord(e.clientX, e.clientY)) { e.preventDefault(); e.stopPropagation(); return; }
       while (node && node !== view) { if (node.nodeName === 'A') { return; } node = node.parentNode; }
       /* In Inspo, the bottom quarter leads to the next article, like a swipe up. */
       if (doc.id === 'home') { nextFact(); }
@@ -236,6 +242,7 @@
     go(first);
     startPicking();
     listen();
+    startDefine();
     if (!listenToKindle()) { setTimeout(listenToKindle, 1500); }
     /* Never reload here: loading can bring the toolbar back, which would resize the page again. */
     window.onresize = function () {

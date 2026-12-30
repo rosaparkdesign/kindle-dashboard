@@ -21,6 +21,7 @@ Last updated: 30 December 2026
 
 ## Not confirmed there yet
 
+- **Looking up a word** with the magnifying glass, **holding a finger on a word** (needs `config.xml` over USB), and the pages about poets.
 - **How photos inside stories look**, and the serif of their text. Two Reasons to be Cheerful photos were unusable; the log now says why.
 - **Text size in the settings**, and that the Kindle still remembers it after a restart (`localStorage.text`).
 - Finding and joining a network on our own Wi-Fi page ("looked for networks", "joined after").

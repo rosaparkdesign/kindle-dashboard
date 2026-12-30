@@ -38,6 +38,7 @@
     <kindle:gestures>
         <kindle:param name="tap" value="yes" properties="fire_on_tap:1 max_updown_delta:0" />
         <kindle:param name="swipe" value="yes" />
+        <kindle:param name="hold" value="yes" />
     </kindle:gestures>
 
     <feature name="http://kindle.amazon.com/apis" required="true">

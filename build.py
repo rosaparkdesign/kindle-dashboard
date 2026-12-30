@@ -256,6 +256,12 @@ def build(config, load, out, now):
     poems = json.loads((ROOT / "poems.json").read_text(encoding="utf-8"))
     for item in works:
         shutil.copy(ROOT / "works" / item["image"], out)
+    poets = json.loads((ROOT / "poets.json").read_text(encoding="utf-8"))
+    for item in poets.values():
+        if "picture" in item:
+            shutil.copy(ROOT / "poets" / item["picture"], out)
+    for path in (ROOT / "dictionary").glob("*.js"):  # made by dictionary/make.py
+        shutil.copy(path, out)
 
     def write(name, text):
         (out / name).write_text(text, encoding="utf-8")
@@ -277,7 +283,7 @@ def build(config, load, out, now):
             + '<div class="doc" id="networks"><div class="head"><img src="wifi.png" alt=""><h1>Wi-Fi</h1></div></div>'
             + '<div class="doc" id="password"><div class="head"><h1 id="joining"></h1></div><p id="typed"></p><div id="board"></div></div>'
             + '<div class="doc" id="shelf"><div class="head"><img src="spot-1.png" alt=""><h1>Books</h1></div></div>'
-            + '<div class="doc" id="saved"></div>'
+            + '<div class="doc" id="saved"></div><div class="doc fromnews" id="poet"></div>'
             + '<div class="doc" id="phone"><div class="head"><h1>Your phone</h1></div></div>')
     stamp = f"{now:%Y%m%d%H%M%S}"
     nav = "".join(f'<td class="{name}"><a id="tab-{name}" onclick="{action}">{label}</a></td>' for name, label, action in TABS)
@@ -288,11 +294,11 @@ def build(config, load, out, now):
           '<div id="top"><a onclick="return back()"><img src="back.png" alt="Back"></a></div>'
           '<a id="gear" onclick="return go(\'settings\')"><img src="dots.png" alt="Settings"></a>'
           '<a id="all" onclick="return go(\'saved\')"><img src="heart.png" alt="Saved"></a>'
-          '<div id="origin"></div><div id="own"><a id="send" onclick="return sendPiece()"><span></span><img src="share.png" alt="Send to my phone"><img src="sent.png" alt="Sent"></a>'
+          '<div id="origin"></div><div id="own"><a id="define" onclick="return define()"><img src="look.png" alt="Look up a word"><img src="look-on.png" alt="Now tap a word"></a><a id="send" onclick="return sendPiece()"><span></span><img src="share.png" alt="Send to my phone"><img src="sent.png" alt="Sent"></a>'
           '<a id="heart" onclick="return heart()"><img src="heart.png" alt="Save"><img src="heart-full.png" alt="Saved"></a></div>'
-          f'<div id="view">{docs}</div><div id="mask"></div>'
+          f'<div id="view">{docs}</div><div id="mask"></div><div id="marked"></div><div id="meaning"></div>'
           f'<div id="bar"><table><tr>{nav}</tr></table></div>'
-          '<script src="facts.js"></script><script src="poems.js"></script><script src="stock.js"></script><script src="works.js"></script><script src="news.js"></script><script src="pick.js"></script><script src="private.js"></script><script>placePrivate()</script>'
+          '<script src="facts.js"></script><script src="poems.js"></script><script src="poets.js"></script><script src="dict.js"></script><script src="define.js"></script><script src="stock.js"></script><script src="works.js"></script><script src="news.js"></script><script src="pick.js"></script><script src="private.js"></script><script>placePrivate()</script>'
           '<script src="words.js"></script><script src="game.js"></script><script src="pairs.js"></script><script src="mines.js"></script><script src="home.js"></script><script src="photos.js"></script>'
           + ('<script src="device.js"></script>' if (ROOT / "static/device.js").exists() else "") +
           '<script src="keep.js"></script><script src="saved.js"></script><script src="settings.js"></script><script src="wifi.js"></script><script src="books.js"></script><script src="front.js"></script><script src="stream.js"></script><script src="app.js"></script>'
@@ -325,6 +331,7 @@ def build(config, load, out, now):
 
     # Inspo's stream. The museum works come in parts, loaded when their turn comes; the pictures are fetched by the Kindle.
     write("poems.js", f"var POEMS={json.dumps([{x: p[x] for x in ('title', 'poet', 'dates', 'text')} for p in poems])};")
+    write("poets.js", f"var POETS={json.dumps({name: {x: p[x] for x in ('life', 'picture', 'about') if x in p} for name, p in poets.items()})};")
     stock = json.loads((ROOT / "catalogue.json").read_text(encoding="utf-8"))
     for kind, some in stock.items():
         for start in range(0, len(some), PART):

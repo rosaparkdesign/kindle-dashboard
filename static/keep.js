@@ -73,8 +73,8 @@
     var on = doc.className.indexOf(' article') > 0 && window.SAVED && window.DEVICE, id = on && nameOf(doc);
     el('origin').innerHTML = '';
     el('origin').appendChild(document.createTextNode(words(doc, '.from')));
-    el('own').className = on ? 'on' : '';
-    el('heart').className = on && find(id) >= 0 && leaving !== id ? 'on full' : 'on';
+    el('own').className = on || canDefine() ? 'on' : '';
+    el('heart').className = !on ? '' : find(id) >= 0 && leaving !== id ? 'on full' : 'on';
     el('all').className = window.SAVED && window.DEVICE ? 'on' : '';
     el('send').className = on && doc.getAttribute('data-page') ? 'on ' + sending : '';
   }
@@ -89,7 +89,7 @@
      leaves it, so a second tap can still fill the heart. */
   window.showHeart = function (now) {
     var gone = leaving;
-    if (gone && now !== doc) { leaving = null; drop(gone); if (now.id === 'saved') { showSaved(); } }
+    if (gone && now !== doc && now.id !== 'poet' && now.id !== 'kept') { leaving = null; drop(gone); if (now.id === 'saved') { showSaved(); } }
     if (now === doc) { draw(); return; }
     doc = now;
     tell('');
@@ -139,6 +139,7 @@
     if (piece.page) { page.setAttribute('data-page', piece.page); }
     page.innerHTML = piece.html; /* what pack took from this page, where feeds only ever become text */
     el('view').insertBefore(page, el('word'));
+    linkPoet(page);
     fitPoems(); /* the text size may have changed since */
     picture = page.querySelector('.frame img');
     if (picture) { picture.onerror = function () { DEVICE.note('a saved picture did not show'); }; }

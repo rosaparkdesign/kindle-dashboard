@@ -12,6 +12,9 @@ const egg = (face, arms) => `<path d="M80 50 Q43 52 37 105 Q33 158 80 159 Q128 1
 const dot = (x, y, r = 3.6) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#000" stroke="none"/>`;
 const nose = `<path d="M80 90 Q73 106 83 106"/>`;
 
+/* A magnifying glass over a letter. */
+const lens = (glass, letter) => `<circle cx="18.5" cy="18.5" r="15.5" fill="${glass}" stroke-width="3.2"/><path d="M30 30 L41 41" stroke-width="3.8"/>
+  <path d="M23.5 13 L23.5 25 M23.5 19 A5.3 5.7 0 1 0 23.5 19.4" stroke="${letter}" stroke-width="2.8"/>`;
 const heart = (fill) => `<path d="M22 36.5 Q4 24 3.5 13.5 Q4 3.5 13 3.2 Q20 3.6 22.3 10.5 Q25 3.2 32 3.4 Q40.6 4.4 40.4 14 Q39 25 22 36.5Z" stroke-width="3.2"${fill}/>`;
 
 const pics = {
@@ -101,6 +104,8 @@ const pics = {
   'heart-full': [44, 40, heart(' fill="#000"'), true],
   share: [40, 44, '<path d="M13 16.5 L6 17 L5.5 40 L34.5 40.5 L34 17 L27 16.5" stroke-width="3.2"/><path d="M20 29 L20 3.5 M11.5 11.5 L20 3 L28.5 11.5" stroke-width="3.2"/>', true],
   sent: [40, 44, '<path d="M5 23.5 L15.5 34 L35.5 10" stroke-width="3.4"/>', true],
+  look: [44, 44, lens('none', '#000'), true],
+  'look-on': [44, 44, lens('#000', '#fff'), true],
   dots: [10, 38, dot(5, 5, 3.6) + dot(5, 19, 3.6) + dot(5, 33, 3.6), true],
 };
 

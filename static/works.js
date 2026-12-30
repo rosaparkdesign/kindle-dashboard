@@ -33,6 +33,7 @@
     add(doc, 'p', 'from', 'Poem');
     add(doc, 'h1', '', poem.title);
     add(doc, 'p', 'date', poem.poet + ' \u00b7 ' + poem.dates);
+    linkPoet(doc);
     for (i = 0; i < stanzas.length; i++) {
       stanza = add(doc, 'p', 'stanza');
       if (small) { stanza.style.lineHeight = doc.getAttribute('data-line') + 'px'; }
@@ -44,6 +45,32 @@
       }
     }
     return doc;
+  };
+  /* A poet's name leads to a page about them (POETS, from poets.json). Poems saved before that get it too. */
+  window.linkPoet = function (doc) {
+    var line = doc.querySelector('.date'), parts, link;
+    if (doc.className.indexOf(' poem') < 0 || !line) { return; }
+    parts = line.textContent.split(' \u00b7 ');
+    if (!POETS.hasOwnProperty(parts[0])) { return; }
+    line.innerHTML = '';
+    link = add(line, 'a', 'who');
+    add(link, 'u', '', parts[0]);
+    link.setAttribute('onclick', 'return showPoet(this)'); /* an attribute, so that a saved copy keeps it */
+    line.appendChild(document.createTextNode(' \u00b7 ' + parts.slice(1).join(' \u00b7 ')));
+  };
+  window.showPoet = function (link) {
+    var name = link.textContent, one = POETS[name], doc = document.getElementById('poet'), picture, i;
+    if (!one) { return false; }
+    doc.innerHTML = '';
+    if (one.picture) {
+      picture = add(doc, 'img', 'face');
+      picture.src = one.picture;
+      picture.alt = '';
+    }
+    add(doc, 'h1', '', name);
+    add(doc, 'p', 'date', one.life);
+    for (i = 0; i < one.about.length; i++) { add(doc, 'p', '', one.about[i]); }
+    return go('poet');
   };
   /* The text size has changed, and with it the height of a line. */
   window.fitPoems = function () {
