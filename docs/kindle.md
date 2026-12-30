@@ -9,7 +9,7 @@ Kindle Paperwhite 2 (sold as "6th generation"), firmware 5.12.2.2, Wi-Fi only. I
 - `helper` is a small web server that only the Kindle itself can reach, on port 8377. It runs `serve.sh` for each request from `static/device.js`, and wants a key made on the Kindle.
 - `picture` (source in `kindle/picture`) turns the picture of a saved work into a sleep picture.
 - `saved/` holds what was saved with the heart, on the big partition. `place_saved` in `lib.sh` brings it to the page, and `saved.js` tells the page that these scripts are there: without it, the page shows no heart. **Private: never publish it.**
-- `phone.txt` is the name of a channel at [ntfy.sh](https://ntfy.sh), made at random on the Kindle. "To my phone" sends a work's title, maker and museum address there, and the owner's phone listens with the ntfy app. Whoever knows the name can read along, so **keep it out of the repository, the log and chats**. To get a new name, delete the file and subscribe again on the phone.
+- `phone.txt` is the name of a channel at [ntfy.sh](https://ntfy.sh), made at random on the Kindle. The share icon sends a work's title, maker and museum address there, and the owner's phone listens with the ntfy app. Whoever knows the name can read along, so **keep it out of the repository, the log and chats**. To get a new name, delete the file and subscribe again on the phone.
 - `fullscreen` hides the Kindle's toolbar.
 - `log.txt` in `daily/` says what happened. Read it first when something is wrong. Don't commit it.
 

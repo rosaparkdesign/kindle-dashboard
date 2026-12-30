@@ -102,7 +102,7 @@ blockquote{margin:0 0 .85em;padding-left:1em;border-left:2px solid #000}
 /* Room for three lines, so the greeting and drawing stay put when the fact changes. */
 #fact{width:19em;min-height:4.05em;margin:0 auto;font-size:1.05em;color:#444}
 
-/* Beside the source of a piece in Inspo: send it to the phone, all that was saved, and the heart. keep.js shows them. */
+/* Beside the source of a piece in Inspo: send it to the phone, and the heart. Only icons, unless sending failed. keep.js shows them. */
 #own{display:none;position:absolute;top:0;right:0;z-index:1}
 #own.on{display:block}
 /* Where a piece comes from stays in view on all its pages, on the same line. */
@@ -110,9 +110,15 @@ blockquote{margin:0 0 .85em;padding-left:1em;border-left:2px solid #000}
 .reads #origin{display:block}
 .reads .article .from{display:none}
 .js .reads #view{top:94px}
-#own a{display:none;float:left;height:100px;line-height:128px;padding:0 16px;font-size:26px;color:#999;white-space:nowrap;cursor:pointer}
+#own a{display:none;float:left;height:100px;white-space:nowrap;cursor:pointer}
 #own a.on{display:block}
-#own #heart{padding:0 1.35em 0 20px}
+#own #heart{padding:0 1.35em 0 24px}
+#own #send{padding:0 24px 0 40px}
+#send img{float:right;margin-top:41px}
+#send img + img,#send.sent img{display:none}
+#send.sent img + img{display:block}
+#send.busy img{opacity:.3}
+#send span{float:left;height:100px;line-height:128px;margin-right:16px;font-size:26px;color:#999}
 #heart img{display:block;margin-top:44px}
 #heart img + img,#heart.full img{display:none}
 #heart.full img + img{display:block}
@@ -132,6 +138,10 @@ blockquote{margin:0 0 .85em;padding-left:1em;border-left:2px solid #000}
 #gear{display:none;position:absolute;top:0;right:0;width:120px;height:100px;cursor:pointer;z-index:1}
 #gear img{position:absolute;top:44px;right:1.3em}
 .home #gear.on{display:block}
+/* Beside them, the way to everything saved. */
+#all{display:none;position:absolute;top:0;right:120px;width:92px;height:100px;cursor:pointer;z-index:1}
+#all img{display:block;margin:43px 0 0 24px}
+.home #all.on{display:block}
 .set{overflow:hidden;font-size:1.15em}
 .set b{float:left;font-weight:normal}
 .set a{display:block;height:100%;cursor:pointer}

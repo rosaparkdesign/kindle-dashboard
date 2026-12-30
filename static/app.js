@@ -2,7 +2,7 @@
    Long docs turn like book pages, which suits e-ink better than scrolling. */
 (function () {
   var STORIES = 7, EDGE = 72; /* a tap this close to the top goes home */
-  var INSPO = { saved: 'reads', kept: 'saved' }; /* the Saved page and a piece opened from it, and where each leads back to */
+  var INSPO = { saved: 'home', kept: 'saved' }; /* the Saved page and a piece opened from it, and where each leads back to */
   var SHEETS = { settings: 'home', networks: 'settings', password: 'networks', phone: 'settings' }; /* settings pages, and where each leads back to */
   var parent, doc, page = 0, pages = {}, places = {}, article, swiped = 0, view, spacer, starts, ends, height;
   function now() { return new Date().getTime(); }
@@ -169,9 +169,9 @@
   }
   function listen() {
     var x, y;
-    /* First of all: the top edge leads home from anywhere. Only the back arrow, the three dots, the heart and what is beside it, and News's refresh button keep their own taps. */
+    /* First of all: the top edge leads home from anywhere. Only the back arrow, the three dots and the heart beside them, a piece's own heart and share, and News's refresh button keep their own taps. */
     document.addEventListener('click', function (e) {
-      if (e.clientY >= EDGE || now() - swiped < 600 || el('top').contains(e.target) || el('gear').contains(e.target) || el('own').contains(e.target) || el('renew').contains(e.target)) { return; }
+      if (e.clientY >= EDGE || now() - swiped < 600 || el('top').contains(e.target) || el('gear').contains(e.target) || el('all').contains(e.target) || el('own').contains(e.target) || el('renew').contains(e.target)) { return; }
       e.preventDefault();
       e.stopPropagation();
       if (doc.id !== 'home') { go('home'); }

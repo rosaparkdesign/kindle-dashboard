@@ -16,7 +16,7 @@ Last updated: 30 December 2026
 - Newsletters and full news stories download by themselves.
 - The newspaper front page: the Kindle chooses its own stories in about 3 seconds, and the photos show.
 - Settings show real values, Airplane Mode can be switched, and the bookshelf lists the books.
-- Saving with the heart, the Saved page, saved art as the sleep picture, and "To my phone" through ntfy: the owner tried them on 30 December 2026 and said it all worked. In the log: "saved ...", "sleep pictures: saved art", "sent to the phone: 0 200".
+- Saving with the heart, the Saved page, saved art as the sleep picture, and sending art to a phone through ntfy (then a button with words, now the share icon): the owner tried them on 30 December 2026 and said it all worked. In the log: "saved ...", "sleep pictures: saved art", "sent to the phone: 0 200".
 - The log says a book opened from the bookshelf on the first form of address, and that 24 to 32 photos inside stories were downloaded.
 
 ## Not confirmed there yet

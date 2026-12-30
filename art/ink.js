@@ -99,6 +99,8 @@ const pics = {
   back: [24, 40, '<path d="M20 4 L4 20 L20 36" stroke-width="3.6"/>', true],
   heart: [44, 40, heart(''), true],
   'heart-full': [44, 40, heart(' fill="#000"'), true],
+  share: [40, 44, '<path d="M13 16.5 L6 17 L5.5 40 L34.5 40.5 L34 17 L27 16.5" stroke-width="3.2"/><path d="M20 29 L20 3.5 M11.5 11.5 L20 3 L28.5 11.5" stroke-width="3.2"/>', true],
+  sent: [40, 44, '<path d="M5 23.5 L15.5 34 L35.5 10" stroke-width="3.4"/>', true],
   dots: [10, 38, dot(5, 5, 3.6) + dot(5, 19, 3.6) + dot(5, 33, 3.6), true],
 };
 

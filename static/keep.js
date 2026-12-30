@@ -75,10 +75,11 @@
     el('origin').appendChild(document.createTextNode(words(doc, '.from')));
     el('own').className = on ? 'on' : '';
     el('heart').className = on && find(id) >= 0 && leaving !== id ? 'on full' : 'on';
-    el('all').className = on && SAVED.length && doc.id !== 'kept' ? 'on' : '';
-    el('send').className = on && doc.getAttribute('data-page') ? 'on' : '';
+    el('all').className = window.SAVED && window.DEVICE ? 'on' : '';
+    el('send').className = on && doc.getAttribute('data-page') ? 'on ' + sending : '';
   }
-  function tell(text) { el('send').innerHTML = text; }
+  /* how: busy, sent or nothing, and a word only when something went wrong. */
+  function tell(how, trouble) { sending = how; el('send').getElementsByTagName('span')[0].innerHTML = trouble || ''; draw(); }
   window.gotSaved = function (list, phone) { window.SAVED = list; listening = phone; };
   window.savedArt = function () {
     for (var i = 0; window.SAVED && i < SAVED.length; i++) { if (SAVED[i].kind === 'work') { return true; } }
@@ -89,9 +90,9 @@
   window.showHeart = function (now) {
     var gone = leaving;
     if (gone && now !== doc) { leaving = null; drop(gone); if (now.id === 'saved') { showSaved(); } }
-    if (now !== doc) { sending = ''; tell('To my phone'); }
+    if (now === doc) { draw(); return; }
     doc = now;
-    draw();
+    tell('');
   };
   window.heart = function () {
     var id = nameOf(doc);
@@ -149,12 +150,10 @@
     var piece = doc;
     if (!listening) { return go('phone'); }
     if (sending) { return false; }
-    sending = 'yes';
-    tell('Sending');
+    tell('busy');
     DEVICE.send(doc.getAttribute('data-title'), words(doc, '.date') || 'Tap to see it in color', doc.getAttribute('data-page'), function (how) {
       if (doc !== piece) { return; }
-      if (how !== 'ok') { sending = ''; }
-      tell(how === 'ok' ? 'Sent' : how === 'offline' ? 'Needs Wi-Fi' : 'Try again');
+      tell(how === 'ok' ? 'sent' : '', how === 'ok' ? '' : how === 'offline' ? 'Needs Wi-Fi' : 'Try again');
     });
     return false;
   };
