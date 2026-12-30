@@ -287,19 +287,27 @@ fetch_photos() {
 	done < "$1"
 	for saved in "$TARGET"/photo-*; do
 		case "$saved" in */photo-i*) continue ;; esac # those of inner_photos
-		case "$kept" in *" ${saved##*/} "*) ;; *) rm -f "$TARGET/${saved##*/}" ;; esac
+		case "$kept" in *" ${saved##*/} "*) ;; *) drop_photo "${saved##*/}" ;; esac
 	done
 }
+drop_photo() { rm -f "$TARGET/$1" "$HOME_DIR/photos/$1"; }
 get_photo() { # $1: file, $2: address. Fails only when there is no room left.
 	[ -s "$TARGET/$1" ] && return 0
-	[ "$(df -k /var/local | tail -n 1 | awk '{ print $(NF - 2) }')" -gt 10000 ] || { log "no room for photos"; return 1; }
+	# The page's folder is on a small partition. When that gets full, the file goes to the big one and the page gets a link to it.
+	place="$TARGET"
+	if [ "$(df -k /var/local | tail -n 1 | awk '{ print $(NF - 2) }')" -le 11000 ]; then
+		place="$HOME_DIR/photos"
+		[ -d "$HOME_DIR" ] && mkdir -p "$place" && [ "$(df -k "$HOME_DIR" | tail -n 1 | awk '{ print $(NF - 2) }')" -gt 100000 ] || { log "no room for photos"; return 1; }
+	fi
 	rm -f "/tmp/$1"
-	code=$(curl -fsSL -m 25 --max-filesize 1500000 -w '%{http_code}' -o "/tmp/$1" "$2" 2>> "$LOG")
+	code=$(curl -fsSL -m 25 --max-filesize 1500000 -H "Accept: image/jpeg,image/png;q=0.9" -w '%{http_code}' -o "/tmp/$1" "$2" 2>> "$LOG")
 	why=$?
 	if [ $why -eq 0 ] && [ "$(wc -c < "/tmp/$1")" -le 1500000 ] && real_photo "/tmp/$1"; then
-		cp "/tmp/$1" "$TARGET/$1.new" && mv "$TARGET/$1.new" "$TARGET/$1"
+		rm -f "$TARGET/$1"
+		cp "/tmp/$1" "$place/$1.new" && mv "$place/$1.new" "$place/$1"
+		[ "$place" = "$TARGET" ] || ln -s "$place/$1" "$TARGET/$1"
 	else
-		log "no usable photo at $2"
+		log "no usable photo at $2 ($why $code $(head -c 12 "/tmp/$1" 2>/dev/null | tr -cd 'A-Za-z0-9'))"
 		# Refused, gone, too big (63) or no photo at all: don't ask again at every update. Anything else may pass.
 		case "$why $code" in 0\ * | 63\ * | 22\ 40[0-6] | 22\ 41[0-5]) echo "$1" >> "$PRIVATE_DIR/unusable.txt" ;; esac
 	fi
@@ -317,7 +325,7 @@ work_photos() {
 		again=""
 		cp "$WORKS" /tmp/daily.works-now
 		for saved in "$TARGET"/work-*.jpg; do
-			grep -q "^${saved##*/}|" /tmp/daily.works-now || rm -f "$TARGET/${saved##*/}"
+			grep -q "^${saved##*/}|" /tmp/daily.works-now || drop_photo "${saved##*/}"
 		done
 		while IFS='|' read -r file address; do
 			cmp -s "$WORKS" /tmp/daily.works-now || { again=1; break; }
@@ -347,10 +355,10 @@ inner_photos() {
 		cmp -s "$list" /tmp/daily.inner-now && break
 	done
 	for saved in "$TARGET"/photo-i*; do
-		case "$kept" in *" ${saved##*/} "*) ;; *) rm -f "$TARGET/${saved##*/}" ;; esac
+		case "$kept" in *" ${saved##*/} "*) ;; *) drop_photo "${saved##*/}" ;; esac
 	done
 	[ "$(wc -l < "$PRIVATE_DIR/unusable.txt" 2>/dev/null || echo 0)" -gt 200 ] && : > "$PRIVATE_DIR/unusable.txt"
-	log "photos in stories: $(ls "$TARGET" | grep -c '^photo-i'), $(df -k /var/local | tail -n 1 | awk '{ print $(NF - 2) }') KB free"
+	log "photos in stories: $(ls "$TARGET" | grep -c '^photo-i'), art: $(ls "$TARGET" | grep -c '^work-'), on the big partition: $(ls "$HOME_DIR/photos" 2>/dev/null | grep -c .), $(df -k /var/local | tail -n 1 | awk '{ print $(NF - 2) }') KB free"
 	rm -f /tmp/daily.inner-now
 	rmdir /tmp/daily.inner-lock
 }

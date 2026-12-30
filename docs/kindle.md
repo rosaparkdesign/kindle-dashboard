@@ -41,5 +41,5 @@ A backup of the Kindle from the day of the jailbreak is on the repository owner'
 
 - Passwords must never reach the log, a file or a command's arguments. `serve.sh` is written that way.
 - Leave the startup logo and other system files alone. A mistake there can make the Kindle unusable.
-- Room on the partition for photos is limited; `lib.sh` stops below about 10 MB free.
+- The partition of the page's folder is small. Below about 11 MB free, `lib.sh` puts new photos in `daily/photos` on the big one and links to them; whether the page shows linked photos is not confirmed on the Kindle.
 - The Kindle's clock may be in the wrong time zone. The greeting uses the zone given to `build.py`, Los Angeles by default.
