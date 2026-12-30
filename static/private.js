@@ -5,8 +5,8 @@
     lsquo: '\u2018', rsquo: '\u2019', ldquo: '\u201c', rdquo: '\u201d', eacute: '\u00e9' };
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var KEEP = { p: 'p', li: 'p', blockquote: 'blockquote', h1: 'h2', h2: 'h2', h3: 'h3', h4: 'h3' };
-  var SKIP = 'script|style|figure|figcaption|iframe|table|form|noscript|svg|button';
-  var BUTTONS = /^(subscribe( now)?|share|support|leave a comment|give a gift subscription|get more from .*|thanks for reading.*|(watch|read more|listen|more|related): .*|the post .* appeared first on .*|join the reasons to be cheerful community .*|join cancel anytime|weighed down by negative news\?|wait, you.re not a member yet\?|enter your email below .*|or click here to choose exactly .*|\[contact-form.*|(subscribe to|sign up for) our .*newsletter.*|independent journalism has never mattered more.*|(your|every|make a) (gift|donation) .*(doubled|matched|support).*)$/i;
+  var SKIP = 'script|style|aside|figure|figcaption|iframe|table|form|noscript|svg|button';
+  var BUTTONS = /^(subscribe( now)?|share|support|leave a comment|give a gift subscription|get more from .*|thanks for reading.*|(watch|read more|listen|more|related): .*|the post .* appeared first on .*|join the reasons to be cheerful community .*|join cancel anytime|weighed down by negative news\?|wait, you.re not a member yet\?|enter your email below .*|or click here to choose exactly .*|\[contact-form.*|(subscribe to|sign up for) our .*newsletter.*|grow your mind|independent journalism has never mattered more.*|(your|every|make a) (gift|donation) .*(doubled|matched|support).*)$/i;
   var found = [], pages = {};
 
   function decode(text) {
@@ -53,7 +53,10 @@
       lines = [''];
       tag = quote ? 'blockquote' : 'p';
     }
-    markup = photos(markup.replace(/<!--[\s\S]*?-->/g, ''), pictures).replace(new RegExp('<(' + SKIP + ')\\b[^>]*>[\\s\\S]*?</\\1>', 'gi'), ' ');
+    markup = markup.replace(/<!--[\s\S]*?-->/g, '');
+    /* The Conversation advertises its series between two rules, with a picture. */
+    markup = markup.replace(/<hr\b[^>]*>(?:(?!<hr\b)[\s\S])*?read more from(?:(?!<hr\b)[\s\S])*<hr\b[^>]*>/gi, ' ');
+    markup = photos(markup, pictures).replace(new RegExp('<(' + SKIP + ')\\b[^>]*>[\\s\\S]*?</\\1>', 'gi'), ' ');
     markup = markup.replace(/<(p|div|span)\b[^>]*class="[^"]*caption-text[^"]*"[^>]*>[\s\S]*?<\/\1>/gi, ' ');
     parts = markup.split(/(<[^>]*>)/);
     for (i = 0; i < parts.length; i++) {
