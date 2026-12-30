@@ -196,12 +196,15 @@
     view.addEventListener('click', function (e) {
       var node = e.target;
       if (now() - swiped < 600) { e.preventDefault(); e.stopPropagation(); return; }
-      if (tapWord(e.clientX, e.clientY)) { e.preventDefault(); e.stopPropagation(); return; }
-      while (node && node !== view) { if (node.nodeName === 'A') { return; } node = node.parentNode; }
-      /* In Inspo, the bottom quarter leads to the next article, like a swipe up. */
-      if (doc.id === 'home') { nextFact(); }
-      else if (document.body.className === 'reads' && e.clientY > height * 0.75) { follow(1); }
-      else if (!GAMES[doc.id]) { turn(e.clientX < window.innerWidth * 0.3 ? -1 : 1); }
+      while (node && node !== view && node.nodeName !== 'A') { node = node.parentNode; }
+      if (tapWord(e.clientX, e.clientY, node === view ? act : null)) { e.preventDefault(); e.stopPropagation(); return; }
+      if (node === view) { act(); }
+      function act() {
+        /* In Inspo, the bottom quarter leads to the next article, like a swipe up. */
+        if (doc.id === 'home') { nextFact(); }
+        else if (document.body.className === 'reads' && e.clientY > height * 0.75) { follow(1); }
+        else if (!GAMES[doc.id]) { turn(e.clientX < window.innerWidth * 0.3 ? -1 : 1); }
+      }
     }, true);
   }
   /* Leave for the Kindle's own library. Two ways, because the toolbar is hidden and this must work. */

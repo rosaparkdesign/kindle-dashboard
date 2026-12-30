@@ -21,7 +21,8 @@ Last updated: 30 December 2026
 
 ## Not confirmed there yet
 
-- **Looking up a word** with the magnifying glass, **holding a finger on a word** (needs `config.xml` over USB), and the pages about poets.
+- **Looking up a word** with two quick taps or with the magnifying glass, and the pages about poets.
+- `lib.sh` on `main` keeps photos on the small partition down to 8 MB free instead of 11, because the dictionary takes 2.8 MB. It is not on the Kindle yet; until then more photos are links to the big partition.
 - **How photos inside stories look**, and the serif of their text. Two Reasons to be Cheerful photos were unusable; the log now says why.
 - **Text size in the settings**, and that the Kindle still remembers it after a restart (`localStorage.text`).
 - Finding and joining a network on our own Wi-Fi page ("looked for networks", "joined after").

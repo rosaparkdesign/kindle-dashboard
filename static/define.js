@@ -1,14 +1,13 @@
-/* ES5 only. Look a word up without leaving the page: hold a finger on it, or tap the icon at the top right and then the word.
+/* ES5 only. Look a word up without leaving the page: tap it twice, or tap the icon at the top right and then the word.
    The dictionary is on the Kindle, so it works without Wi-Fi. dictionary/make.py packs it; dict.js says which part holds a word. */
 (function () {
-  var HOLD = 550, NEAR = 26, WORD = /[A-Za-z\u00c0-\u024f]+(?:['\u2019][A-Za-z\u00c0-\u024f]+)*/g;
+  var TWICE = 400, NEAR = 26, WORD = /[A-Za-z\u00c0-\u024f]+(?:['\u2019][A-Za-z\u00c0-\u024f]+)*/g;
   var NAMES = { n: 'noun', v: 'verb', a: 'adjective', r: 'adverb', p: 'pronoun', c: 'conjunction', o: 'preposition', i: 'interjection' };
   /* Regular endings: what to take off, what to put on, and the kinds of word that have them. */
   var ENDINGS = [['ies', ['y'], 'nv'], ['es', ['', 'e'], 'nv'], ['s', [''], 'nv'], ['men', ['man'], 'n'], ['ied', ['y'], 'v'], ['ed', ['', 'e'], 'v'], ["'d", ['', 'e'], 'v'],
     ['ing', ['', 'e'], 'v'], ["in'", ['', 'e'], 'v'], ['ier', ['y'], 'a'], ['iest', ['y'], 'a'], ['er', ['', 'e'], 'a'], ['est', ['', 'e'], 'av'], ['eth', ['', 'e'], 'v'], ['ly', [''], 'a'], ['ness', [''], 'a']];
-  var parts = [], calls = {}, first, codes, armed = false, asked = 0, pressed = null, timer, held = 0, spent = null, told = false;
+  var parts = [], calls = {}, first, codes, armed = false, asked = 0, last = null, timer;
   function el(id) { return document.getElementById(id); }
-  function now() { return new Date().getTime(); }
   function make(parent, name, className, text) {
     var node = document.createElement(name);
     if (className) { node.className = className; }
@@ -195,6 +194,8 @@
   /* For app.js. */
   window.closeWord = function () {
     asked++;
+    clearTimeout(timer);
+    last = null;
     if (isOpen()) { el('meaning').style.display = el('marked').style.display = 'none'; }
     arm(false);
     el('define').className = canDefine() ? 'on' : '';
@@ -205,62 +206,20 @@
     arm(on);
     return false;
   };
-  /* A tap on the page. True when it was about a word, and must do nothing else. */
-  window.tapWord = function (x, y) {
-    if (now() - held < 900 || (spent && Math.abs(spent[0] - x) < 25 && Math.abs(spent[1] - y) < 25)) { spent = null; return true; } /* the finger that was held is lifted */
-    spent = null;
+  /* A tap on the page; act is what it does if it isn't about a word, or nothing. False when that should happen at once. A tap on
+     a word waits a moment for a second one. Taps beside the words don't, so they turn the page without delay. */
+  window.tapWord = function (x, y, act) {
+    var first = last, was = armed;
     if (isOpen()) { closeWord(); return true; }
-    if (!armed) { return false; }
-    arm(false);
-    open(x, y);
+    closeWord();
+    if (was) { open(x, y); return true; }
+    if (first && Math.abs(first[0] - x) < 60 && Math.abs(first[1] - y) < 60) { open(first[0], first[1]); return true; }
+    if (!act || !canDefine() || !under(x, y)) { return false; }
+    last = [x, y];
+    timer = setTimeout(function () { last = null; act(); }, TWICE);
     return true;
   };
-  function hold(x, y) {
-    if (now() - held < 900 || !canDefine()) { return; }
-    closeWord();
-    if (open(x, y)) { held = now(); spent = pressed; }
-  }
-  /* Two ways to notice a held finger, because it isn't known what this Kindle's browser tells a page: a press that lasts, and
-     kindle.gestures.onhold, which kindle/daily/config.xml turns on. What onhold is given isn't written down anywhere, so its
-     names go to the log once. Without a place in it, the next tap chooses the word. */
-  function listen() {
-    var view = el('view');
-    function down(x, y) {
-      pressed = [x, y];
-      spent = null;
-      clearTimeout(timer);
-      timer = setTimeout(function () { hold(x, y); }, HOLD);
-    }
-    function moved(x, y) { if (pressed && Math.max(Math.abs(x - pressed[0]), Math.abs(y - pressed[1])) > 20) { clearTimeout(timer); } }
-    function up() { clearTimeout(timer); }
-    view.addEventListener('mousedown', function (e) { down(e.clientX, e.clientY); }, false);
-    view.addEventListener('mousemove', function (e) { moved(e.clientX, e.clientY); }, false);
-    view.addEventListener('touchstart', function (e) { down(e.touches[0].clientX, e.touches[0].clientY); }, false);
-    view.addEventListener('touchmove', function (e) { moved(e.touches[0].clientX, e.touches[0].clientY); }, false);
-    document.addEventListener('mouseup', up, false);
-    document.addEventListener('touchend', up, false);
-    view.addEventListener('contextmenu', function (e) { e.preventDefault(); clearTimeout(timer); hold(e.clientX, e.clientY); }, false);
-    el('meaning').onclick = el('marked').onclick = function () { if (now() - held >= 900) { closeWord(); } return false; };
-  }
-  function number(value) { return typeof value === 'number' && isFinite(value); }
-  function heldOnKindle(a, b, c) {
-    var x, y, keys = [], key;
-    if (a && typeof a === 'object') {
-      for (key in a) { if (keys.length < 14 && typeof a[key] !== 'function') { keys.push(key); } }
-      x = number(a.clientX) ? a.clientX : number(a.pageX) ? a.pageX : a.x;
-      y = number(a.clientY) ? a.clientY : number(a.pageY) ? a.pageY : a.y;
-    } else if (number(b) && number(c)) { x = b; y = c; } else if (number(a) && number(b)) { x = a; y = b; }
-    if (!told && window.DEVICE) { told = true; DEVICE.note('held: ' + typeof a + ' ' + typeof b + ' ' + typeof c + ' ' + keys.join(' ')); }
-    clearTimeout(timer);
-    if (number(x) && number(y)) { hold(x, y); } else if (canDefine() && !isOpen() && now() - held > 900) { arm(true); }
-  }
-  function listenToKindle() {
-    if (!window.kindle || !window.kindle.gestures) { return false; }
-    window.kindle.gestures.onhold = heldOnKindle;
-    return true;
-  }
   window.startDefine = function () {
-    listen();
-    if (!listenToKindle()) { setTimeout(listenToKindle, 1500); }
+    el('meaning').onclick = el('marked').onclick = function () { closeWord(); return false; };
   };
 }());
