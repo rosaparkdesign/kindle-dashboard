@@ -6,7 +6,7 @@ Last updated: 30 December 2026
 
 ## On the shared Kindle
 
-- **Scripts copied over USB:** `lib.sh` and `serve.sh` from commit `9f50228`, on 30 December 2026; `helper` and `watch.sh` from `a163f5f`. If `git diff 9f50228 -- kindle/daily` shows anything, the Kindle is behind `main`.
+- **Scripts copied over USB:** `lib.sh` and `serve.sh` from commit `5bb2b28`, on 30 December 2026; `helper` and `watch.sh` from `a163f5f`. If `git diff 5bb2b28 -- kindle/daily` shows anything, the Kindle is behind `main`.
 - **Pages:** the Kindle fetches the latest `main` by itself.
 
 ## Confirmed on the real Kindle
@@ -16,15 +16,15 @@ Last updated: 30 December 2026
 - Newsletters and full news stories download by themselves.
 - The newspaper front page: the Kindle chooses its own stories in about 3 seconds, and the photos show.
 - Settings show real values, Airplane Mode can be switched, and the bookshelf lists the books.
+- The log says a book opened from the bookshelf on the first form of address, and that 24 to 32 photos inside stories were downloaded.
 
 ## Not confirmed there yet
 
-- **Opening a book from the bookshelf.** It failed the first time. `serve.sh` now tries three forms of address, and nobody has tried since. Look for "opened a book, way N" in the log.
-- **Photos inside stories**, and the serif of their text. Look for "photos in stories", "no usable photo" and "no room for photos". Those from Substack and The Marginalian were never tested anywhere.
+- **How photos inside stories look**, and the serif of their text. Two Reasons to be Cheerful photos were unusable; the log now says why.
 - **Text size in the settings**, and that the Kindle still remembers it after a restart (`localStorage.text`).
 - Finding and joining a network on our own Wi-Fi page ("looked for networks", "joined after").
 - Typing in the word game after a fix.
-- **Inspo as an endless stream**, and News from three sources only. Museum pictures need `lib.sh` and `serve.sh` from this version copied over USB; until then the 30 works in `works.json` take turns.
+- **Inspo as an endless stream**, and News from three sources only. Museum pictures need a restart after the USB copy. Look for "art: N, on the big partition: N" and "no usable photo" in the log.
 - The sleep pictures: the log says they are in place, but nobody has said they saw one.
 
 ## Known problems
